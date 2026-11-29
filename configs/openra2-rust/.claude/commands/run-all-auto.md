@@ -1,10 +1,10 @@
 # Run All AUTO Smoke Tests
 
-Run all 142 AUTO smoke tests sequentially with full validation. Covers Phases 23-29c and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
+Run all 146 AUTO smoke tests sequentially with full validation. Covers Phases 23-29c and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
 
 ## Input Validation
 
-This command takes no user arguments, but it MUST validate the environment before kicking off ~142 cargo runs (~3.7 hours of GPU time):
+This command takes no user arguments, but it MUST validate the environment before kicking off ~146 cargo runs (~3.8 hours of GPU time):
 
 - Refuse to start if `[[ -z "$WAYLAND_DISPLAY" ]]` and SSH session detected -- headless without Wayland will silently render to nowhere.
 - Refuse to start if `git status --porcelain` shows un-stashed changes that could be lost on a panic-driven `pkill`.
@@ -19,9 +19,9 @@ This command takes no user arguments, but it MUST validate the environment befor
 source .env && cargo build --release || exit 1
 ```
 
-### Step 2: Run the 142-Test Matrix
+### Step 2: Run the 146-Test Matrix
 
-Run each of the 142 tests below sequentially. For each test:
+Run each of the 146 tests below sequentially. For each test:
 
 - Run the command exactly as specified (AUTO_FRAME=1800, no override)
 - Capture stdout+stderr to a log file at `/tmp/auto_<name>.log`
@@ -43,12 +43,12 @@ For each test, run (set `RA2_MAP=<map>` if the test's row lists one — otherwis
 source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<map>] AUTO_FRAME=1800 AUTO_SCREENSHOT="/tmp/auto_<NAME>.png" AUTO_<NAME>=1 CAM_CPOS=<X,Y> CAM_ZOOM=<Z> cargo run --release > /tmp/auto_<name>.log 2>&1
 ```
 
-### All 142 tests with camera presets
+### All 146 tests with camera presets
 
 `RA2_MAP` is **required for every test** — every row spells out the exact map name so no test runs on an unintended layout. Two maps in use:
 
 - `heartland` — default land map; used by most combat / infantry / VFX tests
-- `bering-strait` — open-ocean naval map; used by all 35 water-dependent tests (naval VXL ships, swimming infantry, water-cell impact, dolphin / squid sprites, amphibious commando vs naval target matrix)
+- `bering-strait` — open-ocean naval map; used by all 37 water-dependent tests (naval VXL ships, swimming infantry, water-cell impact, dolphin / squid sprites, amphibious commando vs naval target matrix)
 
 | # | Env Var | CAM_CPOS | CAM_ZOOM | RA2_MAP |
 |---|---------|----------|----------|---------|
@@ -194,12 +194,17 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 | 140 | AUTO_BUILD_SHAD | 58,44 | 1.5 | heartland |
 | 141 | AUTO_TNKD_SABOT | 63,35 | 2.0 | heartland |
 | 142 | AUTO_DOG_ATTACK | 63,35 | 2.0 | heartland |
+| 143 | AUTO_SQDG_ANCHOR | 122,-25 | 1.5 | bering-strait |
+| 144 | AUTO_SONIC_8WAY | 78,8 | 1.5 | bering-strait |
+| 145 | AUTO_PRISM_COLORS | 62,30 | 2.0 | heartland |
+| 146 | AUTO_PRISM_SHRAPNEL | 60,27 | 1.5 | heartland |
 
 ### Known test-specific symptoms (non-blocking)
 
 - Phase 29b / 29c economy smokes (AUTO_MCV_DEPLOY, AUTO_PLACEMENT_RULES, AUTO_SELL_REPAIR, AUTO_LOW_POWER, AUTO_BUILD_*, AUTO_TECH_TREE, AUTO_SIDEBAR, AUTO_RALLY): verdicts are in game frames and finish well before frame 1800; each logs one `PASS` / `FAIL` line. A missing verdict line means the run ended early, not a pass. AUTO_BUILD_SHIP (shipyard exit + `ProductionAnim`, needs ~1600 frames) and AUTO_BUILD_SHAD (Nighthawk roof exit, needs ~1500 frames) finish closest to the limit. AUTO_BUILD_INFANTRY's hold check is occasionally flaky; rerun once before calling it a regression.
 - AUTO_MUZZLE, AUTO_PRISM, AUTO_EXPLOSIONS, AUTO_BUILDING_AIM_8WAY (rewritten in 28o): units fire at the stock cadence (no cooldown reset) and each logs one `PASS` / `FAIL` line (8/8 for the two eight-tank smokes).
 - AUTO_APOC (rewritten in 28o-1): a Rookie and an Elite Apocalypse fire at the stock cadence; `PASS 2/2` needs Burst 2 / 84 frames and Burst 4 / 60 frames with alternating barrels. AUTO_TNKD_SABOT logs two PASS lines (SABOT, then SABOTE after the forced promotion).
+- AUTO_SQDG_ANCHOR / AUTO_SONIC_8WAY / AUTO_PRISM_COLORS / AUTO_PRISM_SHRAPNEL (28o): each logs one `PASS` line well before frame 1800 (frame 300 / about 20 / about 120 / about 120). AUTO_SONIC_8WAY and AUTO_PRISM_COLORS are also visual checks: at 1800 the screenshot may fall between waves or beams, so judge the look live with their recommended `AUTO_FRAME` (16 / 120) and judge the matrix run by the `PASS` line.
 - AUTO_GROUP_COLORS: double-despawn race at `gpu_selection.rs:418` (cosmetic)
 - AUTO_ROCKETEER_SWARM: needs ~3000 frames with 4 Patriots (PASS ~38 s). At the mandatory 1800 the run ends around 18/20 kills without a PASS / FAIL line; that is not a regression.
 - Visual-only smokes (no PASS / FAIL line): AUTO_DEATH_VARIANTS, AUTO_FLAMEGUY, AUTO_WRECKAGE, AUTO_VETERANCY, AUTO_ELITE, AUTO_ELITE_GI, AUTO_VFX, AUTO_VFX_CROSS, AUTO_AA_PATRIOT, AUTO_KIROV_VS_KIROV (interactive). Judge them by `Screenshot saved` and a clean log.
@@ -212,7 +217,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 
 After all tests complete, report:
 
-- Total: Passed N / 142, Failed N / 142
+- Total: Passed N / 146, Failed N / 146
 - Per-test symptom summary (only non-baseline warnings)
 - Any new or unexpected symptoms not in the known list above
 
