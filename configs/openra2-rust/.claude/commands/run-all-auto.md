@@ -1,10 +1,10 @@
 # Run All AUTO Smoke Tests
 
-Run all 164 AUTO smoke tests sequentially with full validation. Covers Phases 23-29c and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
+Run all 199 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
 
 ## Input Validation
 
-This command takes no user arguments, but it MUST validate the environment before kicking off ~164 cargo runs (~3.9 hours of GPU time):
+This command takes no user arguments, but it MUST validate the environment before kicking off ~199 cargo runs (~3.9 hours of GPU time):
 
 - Refuse to start if `[[ -z "$WAYLAND_DISPLAY" ]]` and SSH session detected -- headless without Wayland will silently render to nowhere.
 - Refuse to start if `git status --porcelain` shows un-stashed changes that could be lost on a panic-driven `pkill`.
@@ -19,9 +19,9 @@ This command takes no user arguments, but it MUST validate the environment befor
 source .env && cargo build --release || exit 1
 ```
 
-### Step 2: Run the 164-Test Matrix
+### Step 2: Run the 199-Test Matrix
 
-Run each of the 164 tests below sequentially. For each test:
+Run each of the 199 tests below sequentially. For each test:
 
 - Run the command exactly as specified (AUTO_FRAME=1800, no override)
 - Capture stdout+stderr to a log file at `/tmp/auto_<name>.log`
@@ -43,7 +43,7 @@ For each test, run (set `RA2_MAP=<map>` if the test's row lists one — otherwis
 source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<map>] AUTO_FRAME=1800 AUTO_SCREENSHOT="/tmp/auto_<NAME>.png" AUTO_<NAME>=1 CAM_CPOS=<X,Y> CAM_ZOOM=<Z> cargo run --release > /tmp/auto_<name>.log 2>&1
 ```
 
-### All 164 tests with camera presets
+### All 199 tests with camera presets
 
 `RA2_MAP` is **required for every test** — every row spells out the exact map name so no test runs on an unintended layout. Two maps in use:
 
@@ -216,6 +216,41 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 | 162 | AUTO_BUILD_DRONE | 60,46 | 2.0 | heartland |
 | 163 | AUTO_DRONE_INFEST | 65,36 | 2.0 | heartland |
 | 164 | AUTO_DRONE_TARGETS | 63,35 | 2.0 | heartland |
+| 165 | AUTO_ORE_FIELD | 52,34 | 1.5 | heartland |
+| 166 | AUTO_ORE_RENDER | 52,34 | 2.0 | heartland |
+| 167 | AUTO_HARVEST_LOAD | 53,35 | 1.5 | heartland |
+| 168 | AUTO_HARVEST_UNLOAD | 60,40 | 2.0 | heartland |
+| 169 | AUTO_HARVEST_CYCLE | 60,40 | 2.0 | heartland |
+| 170 | AUTO_HARVEST_QUEUE | 60,40 | 2.0 | heartland |
+| 171 | AUTO_HARVEST_DRY | 60,40 | 2.0 | heartland |
+| 172 | AUTO_CELL_OCCUPANCY | 63,37 | 1.5 | heartland |
+| 173 | AUTO_BLOCK_CROSSING | 64,36 | 1.5 | heartland |
+| 174 | AUTO_BLOCK_HEAD_ON | 64,36 | 1.5 | heartland |
+| 175 | AUTO_BLOCK_COLUMN | 65,36 | 1.5 | heartland |
+| 176 | AUTO_BLOCK_GROUP | 64,36 | 1.5 | heartland |
+| 177 | AUTO_BLOCK_BRIDGE | 84,3 | 1.0 | heartland |
+| 178 | AUTO_BLOCK_SCATTER | 84,3 | 1.0 | heartland |
+| 179 | AUTO_BLOCK_RETARGET | 64,36 | 1.5 | heartland |
+| 180 | AUTO_HARVEST_PARKED | 60,40 | 2.0 | heartland |
+| 181 | AUTO_BLOCK_ATTACK | 84,3 | 1.0 | heartland |
+| 182 | AUTO_INF_SPOTS | 64,35 | 1.5 | heartland |
+| 183 | AUTO_INF_VEHICLE | 64,37 | 1.5 | heartland |
+| 184 | AUTO_CRUSH | 64,38 | 1.5 | heartland |
+| 185 | AUTO_INF_SCATTER | 84,3 | 1.0 | heartland |
+| 186 | AUTO_HARVEST_ORDERS | 60,38 | 1.5 | heartland |
+| 187 | AUTO_FREE_UNIT | 58,44 | 1.5 | heartland |
+| 188 | AUTO_CMIN_TELEPORT | 60,44 | 1.2 | heartland |
+| 189 | AUTO_ORE_GROWTH | 85,-61 | 1.5 | heartland |
+| 190 | AUTO_ORE_MINE | 52,34 | 2.0 | heartland |
+| 191 | AUTO_GARRISON_ENTER | 94,3 | 2.0 | heartland |
+| 192 | AUTO_GARRISON_FIRE | 96,4 | 2.0 | heartland |
+| 193 | AUTO_GARRISON_EVICT | 96,4 | 2.0 | heartland |
+| 194 | AUTO_GARRISON_TEN | 70,3 | 2.0 | heartland |
+| 195 | AUTO_SIDEBAR_TEXT | 62,30 | 1.0 | heartland |
+| 196 | AUTO_SIDEBAR_FRAME | 62,30 | 1.0 | heartland |
+| 197 | AUTO_SIDEBAR_CLICK | 57,42 | 1.5 | heartland |
+| 198 | AUTO_BUILD_HARRIER | 58,46 | 1.5 | heartland |
+| 199 | AUTO_FORCE_FIRE_OWN | 59,44 | 1.2 | heartland |
 
 ### Known test-specific symptoms (non-blocking)
 
@@ -224,6 +259,17 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_APOC (rewritten in 28o-1): a Rookie and an Elite Apocalypse fire at the stock cadence; `PASS 2/2` needs Burst 2 / 84 frames and Burst 4 / 60 frames with alternating barrels. AUTO_TNKD_SABOT logs two PASS lines (SABOT, then SABOTE after the forced promotion).
 - AUTO_SQDG_ANCHOR / AUTO_SONIC_8WAY / AUTO_PRISM_COLORS / AUTO_PRISM_SHRAPNEL / AUTO_TESLA_BOLT / AUTO_TESLA_BOUNCE / AUTO_FLAK_ELITE / AUTO_CRITTER_BITE / AUTO_MIRAGE_DISGUISE / AUTO_MIRAGE_OWNER / AUTO_MIRAGE_FIRE_BLINK / AUTO_SUB_CLOAK / AUTO_CLOAK_SENSORS (28o) / AUTO_GUARD_HOLD / AUTO_GUARD_RETALIATE / AUTO_DOG_GUARD_AREA (stock guard): each logs one `PASS` line well before frame 1800 (frame 300 / about 20 / about 120 / about 120 / about 200 / about 100 / about 250 / about 150 / about 250 / about 470 / about 200 / about 180 / about 1300; the guard smokes at 22 / 20 / 12 game seconds). AUTO_MAP_CRITTERS logs `PASS 1/2` and `PASS 2/2`; its verdicts wait for game frames 600 and about 700, which may need more than 1800 render frames on a fast machine (recommended 2400). AUTO_SONIC_8WAY and AUTO_PRISM_COLORS are also visual checks: at 1800 the screenshot may fall between waves or beams, so judge the look live with their recommended `AUTO_FRAME` (16 / 120) and judge the matrix run by the `PASS` line.
 - AUTO_DRONE_INFEST / AUTO_DRONE_TARGETS (29c-8 Terror Drone): each logs one `PASS` / `FAIL` line in game frames (about 750 / 240). AUTO_DRONE_INFEST needs eight 60-frame hits on the Rhino; AUTO_ROSTER_SPAWN must now spawn all 89 roster objects (the drone is no longer a known failure).
+- AUTO_ORE_FIELD / AUTO_ORE_RENDER (29a-1 / 29a-2): each logs one `PASS` / `FAIL` line at render frame 30 (670 ore cells on heartland, a Power Plant on ore refused with `Overlay`; 670 ore sprites on their density frames). AUTO_ORE_RENDER turns on the debug spy satellite, so its screenshot shows the map unshrouded.
+- AUTO_HARVEST_LOAD (29a-3a): logs one `PASS` / `FAIL` line in game frames, PASS about 1040 game frames after the start (40 bales at 18 frames each). At 1800 render frames the run reaches about 1000-1140 game frames depending on the frame rate (with `DEBUG_COMBAT=1` it can fall short of the PASS), and never the FAIL deadline (1500); a missing verdict line means the run ended early: rerun it with `AUTO_FRAME=2400` before calling it a regression.
+- AUTO_HARVEST_UNLOAD / AUTO_HARVEST_CYCLE / AUTO_HARVEST_QUEUE / AUTO_HARVEST_DRY (29a-3b): each logs one `PASS` / `FAIL` line in game frames, PASS about 300 / 890 / 460 / 960 game frames after the start (FAIL deadlines 900 / 1500 / 1500 / 1500; DRY settles as soon as both miners sit idle), well inside 1800 render frames. The log also carries one `[harvest] ... unloaded: Multi1 +N credits` line per unload step. AUTO_HARVEST_ORDERS (29a-3c) clicks through the real cursor and logs one `PASS` / `FAIL` line about game frame 790 (FAIL 1000 game frames after the refinery stands); render frames run ahead of game frames, so at 1800 it may end before the verdict (recommended 2400). Its `[harvest-order] ... Harvest(..)` and `Enter(..)` lines are expected. AUTO_FREE_UNIT (29a-4) builds an Ore Refinery the real way (about 1240 game frames), places it from the factory and logs one `[free-unit] CMIN ...` line, then one `PASS` / `FAIL` line about game frame 1470 (FAIL 900 game frames after the placement); at 1800 render frames it ends before the verdict (recommended 3600). The refusal of the first site (`BridgeOrRamp`) is expected. AUTO_CMIN_TELEPORT (29a-5) logs one `PASS` / `FAIL` line about game frame 330 (FAIL 900 game frames after the miner is sent home); its `[chrono-warp]` and `[drone-infest] ... kicked out` lines are expected. From 29a-5 on, AUTO_FREE_UNIT's Chrono Miner also teleports home after its first load (one `[chrono-warp]` line per trip).
+- AUTO_GARRISON_ENTER (29e-1): logs one `PASS` / `FAIL` line well before frame 1800 (FAIL 600 game frames after its click). Its `[garrison] ... entered`, `... -> Multi0` and one `... turned away` line (the fourth GI at a full cottage) are expected. AUTO_GARRISON_FIRE (29e-2) logs one `[auto-garrison-fire] Rhino destroyed` line about game frame 370 and one `PASS` / `FAIL` line about game frame 430 (FAIL at 900); its `[garrison] ... armed with` and `[combat fire hitscan] ... OccupyW` lines are expected. AUTO_GARRISON_EVICT (29e-3) logs one `PASS` / `FAIL` line about game frame 90 (FAIL at 600); its `[garrison] ... occupants out` lines (unload, red health, destroyed) are expected; the ejected GIs scatter to separate cells. AUTO_GARRISON_TEN logs one `PASS` / `FAIL` line about game frame 150 (FAIL 600 game frames after its click); one `[garrison] ... turned away ... (door true, 10 inside)` line (the eleventh GI) is expected, and no `[auto-target] attacker=<farmhouse> -> target=<GI>` line may appear.
+- AUTO_SIDEBAR_TEXT (29s-0): logs one `Stock text: 4558 labels` line at start-up and one `PASS 10/10` / `FAIL` line at frame 5; the screenshot shows the Allied (light blue) and Soviet (yellow) credits, Ready, On Hold and queue count text at the top-left. FAIL without `RA2_ASSETS_DIR`.
+- AUTO_SIDEBAR_FRAME (29s-2): logs one `[sidebar-frame] side 0, 720 lines, 9 cameo rows` line and one `PASS 5/5` / `FAIL` line at frame 10; the screenshot shows the Allied sidebar frame at the right with the Soviet frame beside it. FAIL without `RA2_ASSETS_DIR`.
+- AUTO_SIDEBAR_CLICK (29s-3): clicks the GI cameo through the real cursor and logs three `[build-bar] left click on E1` lines, one `right click on E1: Some(Suspend)` line and one `PASS` / `FAIL` line at render frame 120, well before 1800; the screenshot shows the GI cell with On Hold, the count 3 and the build clock. AUTO_SIDEBAR (29s-3 on) judges the GI cell one frame after the lines resume (count 3, clock on) instead of at frame 220.
+- AUTO_BUILD_HARRIER (29s-3 fix): logs `the line took 4 of 5 Harriers`, one `[production] ORCA ... refused, not buildable` line (no dock left), `parked on GAAIRC pad N` lines, one `first Harrier ... sent to` line and one `PASS` / `FAIL` line about game frame 1070 (the Harrier flies to a ground point and lands back on its pad). At 1800 render frames it may end before the verdict; rerun with `AUTO_FRAME=3000` before calling a missing line a regression.
+- AUTO_FORCE_FIRE_OWN (29s-3 fix): three `step N: Ctrl-click` lines, `AttackGround` / `AttackOrder ... force_fire=true` order lines, `[combat impact] target=<plant>` lines (the Grizzly's one 105mm shell, then two Mavericks) and one `PASS` / `FAIL` line about game frame 320, well before 1800. No Harrier may take a `[combat impact]` of its own missile.
+- AUTO_CELL_OCCUPANCY (29g-1): logs one `PASS` / `FAIL` line about game frame 210, well before 1800. `off_track` in the line counts frames a turning tank arcs into a third cell; it is reported, not judged.
+- AUTO_BLOCK_CROSSING / AUTO_BLOCK_HEAD_ON / AUTO_BLOCK_COLUMN / AUTO_BLOCK_GROUP / AUTO_BLOCK_BRIDGE (29g-2a) / AUTO_BLOCK_SCATTER / AUTO_BLOCK_RETARGET (29g-2b): each logs one `PASS` / `FAIL` line about game frame 180-460. AUTO_HARVEST_PARKED (29g-2b) logs one line like AUTO_HARVEST_UNLOAD; its `[harvest] ... scattered` line is expected. `[blocked] ... Stop` lines in BLOCK_GROUP are expected (the units that stop near the taken goal). AUTO_BLOCK_ATTACK (29g-2c) logs one line about game frame 520; its `[blocked] ... attacks` and `... gone, drives on` lines are expected. AUTO_INF_SPOTS / AUTO_INF_VEHICLE / AUTO_INF_SCATTER (29g-3) and AUTO_CRUSH (29g-4) each log one line about game frame 150-230; `[walk-blocked] ... Stop` lines in AUTO_INF_SPOTS (the two GIs that stop beside the full goal cell) and one `[crush]` line in AUTO_CRUSH are expected. AUTO_CRUSH fails if the crushed GI plays a die anim (stock removes it at once).
 - AUTO_ROCKETEER_SWARM: needs ~3000 frames with 4 Patriots (PASS ~38 s). At the mandatory 1800 the run ends around 18/20 kills without a PASS / FAIL line; that is not a regression.
 - Visual-only smokes (no PASS / FAIL line): AUTO_DEATH_VARIANTS, AUTO_FLAMEGUY, AUTO_WRECKAGE, AUTO_VETERANCY, AUTO_ELITE, AUTO_ELITE_GI, AUTO_VFX, AUTO_VFX_CROSS, AUTO_AA_PATRIOT, AUTO_KIROV_VS_KIROV (interactive). Judge them by `Screenshot saved` and a clean log.
 - AUTO_V3_4WAY / AUTO_V3_DIAG / AUTO_V3_MINRANGE / AUTO_V3_MAXRANGE: recommended `AUTO_FRAME` is shorter than 1800 (130 / 300 / 900 / 300 respectively) — running at 1800 is safe but produces ~50 s of post-impact idle. Smokes spawn launchers at frame 5, fire/impact early, and stay idle until the screenshot frame. Pass criteria: at least one `[combat impact] target=...` line per launcher and zero `[missile lifetime cap]` warnings.
@@ -235,7 +281,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 
 After all tests complete, report:
 
-- Total: Passed N / 164, Failed N / 164
+- Total: Passed N / 186, Failed N / 186
 - Per-test symptom summary (only non-baseline warnings)
 - Any new or unexpected symptoms not in the known list above
 
