@@ -11,7 +11,7 @@ Shared AI assistant configurations for Claude Code development workflows.
 This repository provides reusable Claude Code configurations, enabling consistent AI-assisted development workflows with shared best practices.
 
 **Quick Stats:**
-- **4 configs** - Global, Debugging, OpenRA2-Rust, Linux
+- **5 configs** - Global, Debugging, OpenRA2-Rust, Linux, jarvis-os
 - **24 commands** - 100% documentation coverage
 - **Interactive setup** - `claude-setup` command for easy installation
 - **Comprehensive tests** - Functional coverage with isolated environments
@@ -26,6 +26,7 @@ Read the complete overview: [docs/guides/overview.md](docs/guides/overview.md)
 | **Debugging** | Kernel debugging and coredump analysis | Skeleton config |
 | **OpenRA2-Rust** | OpenRA2 Rust project | 2 commands, 12 skills, git workflow rules + canonical-source / AUTO-test hooks |
 | **Linux** | Gamified Linux kernel learning | 1 command, 60 skills, 13 realms |
+| **jarvis-os** | Agent-native OS experiment | 1 rule (English-only sources) |
 
 See detailed config descriptions: [docs/guides/overview.md#available-configs](docs/guides/overview.md#available-configs)
 

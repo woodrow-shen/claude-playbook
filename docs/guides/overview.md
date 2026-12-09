@@ -9,6 +9,7 @@ claude-playbook/
 ├── configs/                # Project-specific Claude Code configurations
 │   ├── global/             # Global configs (shared across all projects)
 │   ├── debugging/          # Kernel debugging and low-level analysis
+│   ├── jarvis-os/          # jarvis-os project config
 │   └── openra2-rust/       # OpenRA2 Rust project config
 │       ├── .claude/        # Each contains a .claude/ directory with:
 │       │                   #   - commands/  (command definitions)
@@ -112,6 +113,16 @@ configs/<config-name>/
 **Key Features:**
 - Git workflow rules (commit message conventions)
 - Project-specific development guidelines
+
+---
+
+### jarvis-os Config (`jarvis-os/`)
+
+**Use Case:** jarvis-os agent-native OS experiment (trusted daemon plus untrusted agent)
+
+**Key Features:**
+- No-Chinese-in-sources rule (code, scripts and docs stay English-only)
+- Project CLAUDE.md with conventions (TDD, untrusted-brain design)
 
 ---
 
