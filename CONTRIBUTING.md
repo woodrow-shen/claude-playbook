@@ -72,6 +72,10 @@ Scopes:
 
 Rules: lowercase, imperative mood, no period, 50-72 chars.
 
+Sign off with `git commit -s`. The `Signed-off-by` line and the committer must match
+the `user.name` / `user.email` in your gitconfig files; overriding identity with
+`git -c user.*` or `GIT_COMMITTER_*` env vars is rejected by the commit-msg hook.
+
 See `configs/global/.claude/rules/claude-playbook-contribution.md` for full details.
 
 ## Pre-commit Hooks
@@ -81,6 +85,9 @@ Hooks run automatically on every commit. Install with:
 ```bash
 # Install commit hooks
 pre-commit install
+
+# Install commit message hook (format and sign-off identity checks)
+pre-commit install --hook-type commit-msg
 
 # Install push hooks (100% coverage enforcement)
 pre-commit install --hook-type pre-push

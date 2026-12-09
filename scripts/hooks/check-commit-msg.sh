@@ -125,5 +125,39 @@ if ! echo "$COMMIT_MSG" | grep -q "^Signed-off-by: "; then
     exit 1
 fi
 
+# Check sign-off and committer match the identity in the gitconfig files.
+# Read config with command-line overrides removed: a "git -c user.name=..."
+# or GIT_COMMITTER_* override is exactly the mistake this check catches.
+# Skipped when no identity is configured (e.g. bare CI environments).
+CFG_NAME=$(env -u GIT_CONFIG_PARAMETERS -u GIT_CONFIG_COUNT git config user.name 2>/dev/null || true)
+CFG_EMAIL=$(env -u GIT_CONFIG_PARAMETERS -u GIT_CONFIG_COUNT git config user.email 2>/dev/null || true)
+if [ -n "$CFG_NAME" ] && [ -n "$CFG_EMAIL" ]; then
+    EXPECTED="$CFG_NAME <$CFG_EMAIL>"
+
+    if ! grep -qxF "Signed-off-by: $EXPECTED" "$COMMIT_MSG_FILE"; then
+        echo ""
+        echo "ERROR: No Signed-off-by line matches your git config identity"
+        echo ""
+        echo "Expected: Signed-off-by: $EXPECTED"
+        echo ""
+        echo "Use 'git commit -s' and do not override user.name/user.email."
+        echo ""
+        exit 1
+    fi
+
+    COMMITTER=$(git var GIT_COMMITTER_IDENT 2>/dev/null | sed -E 's/ [0-9]+ [-+][0-9]{4}$//' || true)
+    if [ -n "$COMMITTER" ] && [ "$COMMITTER" != "$EXPECTED" ]; then
+        echo ""
+        echo "ERROR: Committer identity does not match your git config"
+        echo ""
+        echo "  Committer: $COMMITTER"
+        echo "  Expected:  $EXPECTED"
+        echo ""
+        echo "Do not override identity with 'git -c user.*' or GIT_COMMITTER_* env vars."
+        echo ""
+        exit 1
+    fi
+fi
+
 echo "PASSED: Commit message format is correct"
 exit 0
