@@ -1,10 +1,10 @@
 # Run All AUTO Smoke Tests
 
-Run all 214 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
+Run all 215 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
 
 ## Input Validation
 
-This command takes no user arguments, but it MUST validate the environment before kicking off ~214 cargo runs (~3.9 hours of GPU time):
+This command takes no user arguments, but it MUST validate the environment before kicking off ~215 cargo runs (~3.9 hours of GPU time):
 
 - Refuse to start if `[[ -z "$WAYLAND_DISPLAY" ]]` and SSH session detected -- headless without Wayland will silently render to nowhere.
 - Refuse to start if `git status --porcelain` shows un-stashed changes that could be lost on a panic-driven `pkill`.
@@ -21,7 +21,7 @@ source .env && cargo build --release || exit 1
 
 ### Step 2: Run the 214-Test Matrix
 
-Run each of the 214 tests below sequentially. For each test:
+Run each of the 215 tests below sequentially. For each test:
 
 - Run the command exactly as specified (AUTO_FRAME=1800, no override)
 - Capture stdout+stderr to a log file at `/tmp/auto_<name>.log`
@@ -43,7 +43,7 @@ For each test, run (set `RA2_MAP=<map>` if the test's row lists one — otherwis
 source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<map>] AUTO_FRAME=1800 AUTO_SCREENSHOT="/tmp/auto_<NAME>.png" AUTO_<NAME>=1 CAM_CPOS=<X,Y> CAM_ZOOM=<Z> cargo run --release > /tmp/auto_<name>.log 2>&1
 ```
 
-### All 214 tests with camera presets
+### All 215 tests with camera presets
 
 `RA2_MAP` is **required for every test** — every row spells out the exact map name so no test runs on an unintended layout. Two maps in use:
 
@@ -266,6 +266,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 | 212 | AUTO_UNIT_ACTION | 60,46 | 1.5 | heartland |
 | 213 | AUTO_BUILDING_AIRCRAFT_ACTION | 59,46 | 1.5 | heartland |
 | 214 | AUTO_CLICK_SELF | 61,46 | 1.5 | heartland |
+| 215 | AUTO_CLICK_ENTER | 61,46 | 1.5 | heartland |
 
 ### Known test-specific symptoms (non-blocking)
 
@@ -276,7 +277,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_DRONE_INFEST / AUTO_DRONE_TARGETS (29c-8 Terror Drone): each logs one `PASS` / `FAIL` line in game frames (about 750 / 240). AUTO_DRONE_INFEST needs eight 60-frame hits on the Rhino; AUTO_ROSTER_SPAWN must now spawn all 89 roster objects (the drone is no longer a known failure).
 - AUTO_ORE_FIELD / AUTO_ORE_RENDER (29a-1 / 29a-2): each logs one `PASS` / `FAIL` line at render frame 30 (670 ore cells on heartland, a Power Plant on ore refused with `Overlay`; 670 ore sprites on their density frames). AUTO_ORE_RENDER turns on the debug spy satellite, so its screenshot shows the map unshrouded.
 - AUTO_HARVEST_LOAD (29a-3a): logs one `PASS` / `FAIL` line in game frames, PASS about 1040 game frames after the start (40 bales at 18 frames each). At 1800 render frames the run reaches about 1000-1140 game frames depending on the frame rate (with `DEBUG_COMBAT=1` it can fall short of the PASS), and never the FAIL deadline (1500); a missing verdict line means the run ended early: rerun it with `AUTO_FRAME=2400` before calling it a regression.
-- AUTO_HARVEST_UNLOAD / AUTO_HARVEST_CYCLE / AUTO_HARVEST_QUEUE / AUTO_HARVEST_DRY (29a-3b): each logs one `PASS` / `FAIL` line in game frames, PASS about 300 / 890 / 460 / 960 game frames after the start (FAIL deadlines 900 / 1500 / 1500 / 1500; DRY settles as soon as both miners sit idle), well inside 1800 render frames. The log also carries one `[harvest] ... unloaded: Multi1 +N credits` line per unload step. AUTO_HARVEST_ORDERS (29a-3c) clicks through the real cursor and logs one `PASS` / `FAIL` line about game frame 790 (FAIL 1000 game frames after the refinery stands); render frames run ahead of game frames, so at 1800 it may end before the verdict (recommended 2400). Its `[harvest-order] ... Harvest(..)` and `Enter(..)` lines are expected. AUTO_FREE_UNIT (29a-4) builds an Ore Refinery the real way (about 1240 game frames), places it from the factory and logs one `[free-unit] CMIN ...` line, then one `PASS` / `FAIL` line about game frame 1470 (FAIL 900 game frames after the placement); at 1800 render frames it ends before the verdict (recommended 3600). The refusal of the first site (`BridgeOrRamp`) is expected. AUTO_CMIN_TELEPORT (29a-5) logs one `PASS` / `FAIL` line about game frame 330 (FAIL 900 game frames after the miner is sent home); its `[chrono-warp]` and `[drone-infest] ... kicked out` lines are expected. From 29a-5 on, AUTO_FREE_UNIT's Chrono Miner also teleports home after its first load (one `[chrono-warp]` line per trip).
+- AUTO_HARVEST_UNLOAD / AUTO_HARVEST_CYCLE / AUTO_HARVEST_QUEUE / AUTO_HARVEST_DRY (29a-3b): each logs one `PASS` / `FAIL` line in game frames, PASS about 300 / 890 / 460 / 960 game frames after the start (FAIL deadlines 900 / 1500 / 1500 / 1500; DRY settles as soon as both miners sit idle), well inside 1800 render frames. The log also carries one `[harvest] ... unloaded: Multi1 +N credits` line per unload step. AUTO_HARVEST_ORDERS (29a-3c) clicks through the real cursor and logs one `PASS` / `FAIL` line about game frame 790 (FAIL 1000 game frames after the refinery stands); render frames run ahead of game frames, so at 1800 it may end before the verdict (recommended 2400). Its `[harvest-order] ... Harvest(..)` lines and its `[click] ... Enter ...: Dock` line (29s-8b-3a) are expected. AUTO_FREE_UNIT (29a-4) builds an Ore Refinery the real way (about 1240 game frames), places it from the factory and logs one `[free-unit] CMIN ...` line, then one `PASS` / `FAIL` line about game frame 1470 (FAIL 900 game frames after the placement); at 1800 render frames it ends before the verdict (recommended 3600). The refusal of the first site (`BridgeOrRamp`) is expected. AUTO_CMIN_TELEPORT (29a-5) logs one `PASS` / `FAIL` line about game frame 330 (FAIL 900 game frames after the miner is sent home); its `[chrono-warp]` and `[drone-infest] ... kicked out` lines are expected. From 29a-5 on, AUTO_FREE_UNIT's Chrono Miner also teleports home after its first load (one `[chrono-warp]` line per trip).
 - AUTO_GARRISON_ENTER (29e-1): logs one `PASS` / `FAIL` line well before frame 1800 (FAIL 600 game frames after its click). Its `[garrison] ... entered`, `... -> Multi0` and one `... turned away` line (the fourth GI at a full cottage) are expected. AUTO_GARRISON_FIRE (29e-2) logs one `[auto-garrison-fire] Rhino destroyed` line about game frame 370 and one `PASS` / `FAIL` line about game frame 430 (FAIL at 900); its `[garrison] ... armed with` and `[combat fire hitscan] ... OccupyW` lines are expected. AUTO_GARRISON_EVICT (29e-3) logs one `PASS` / `FAIL` line about game frame 90 (FAIL at 600); its `[garrison] ... occupants out` lines (unload, red health, destroyed) are expected; the ejected GIs scatter to separate cells. AUTO_GARRISON_TEN logs one `PASS` / `FAIL` line about game frame 150 (FAIL 600 game frames after its click); one `[garrison] ... turned away ... (door true, 10 inside)` line (the eleventh GI) is expected, and no `[auto-target] attacker=<farmhouse> -> target=<GI>` line may appear.
 - AUTO_SIDEBAR_TEXT (29s-0): logs one `Stock text: 4558 labels` line at start-up and one `PASS 10/10` / `FAIL` line at frame 5; the screenshot shows the Allied (light blue) and Soviet (yellow) credits, Ready, On Hold and queue count text at the top-left. FAIL without `RA2_ASSETS_DIR`.
 - AUTO_SIDEBAR_FRAME (29s-2): logs one `[sidebar-frame] side 0, 720 lines, 9 cameo rows` line and one `PASS 5/5` / `FAIL` line at frame 10; the screenshot shows the Allied sidebar frame at the right with the Soviet frame beside it. FAIL without `RA2_ASSETS_DIR`.
