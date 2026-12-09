@@ -1,3 +1,8 @@
+---
+name: no-chinese-in-sources
+description: Code, scripts and docs in jarvis-os stay English-only; functional CJK strings only as unicode escapes
+---
+
 # Rule 1: No Chinese in Sources
 
 All code, scripts, and docs in this repository MUST be English-only at
