@@ -2,9 +2,6 @@
 
 ## Overview
 
-Project config for jarvis-os, the agent-native OS experiment.
-
-
 Agent-native OS experiment: a trusted daemon (`jarvisd-stub`) owns
 mic/STT/TTS/policy/audit; an UNTRUSTED agent (`jarvis-agent`, Claude
 brain) talks to it over the A9 UDS SEQPACKET protocol. Design history
@@ -22,7 +19,7 @@ and ratified decisions live in `docs/design.md`.
   pinned test with a `POLICY CHANGE` comment.
 - The brain is never trusted: format, escaping, naming, verification
   live on the daemon side (see `docs/design.md`, STANDING RULE entries).
-- Not a git repository (no commits; deploy = rebuild + restart daemon).
+- Deploy = rebuild + restart the mic daemon (quiet-wait pattern).
 
 ## Commands
 
