@@ -50,7 +50,7 @@ AUTO_GROUP_DISPATCH and AUTO_MIXED_ATTACK_MOVE cover this.
 - Ctrl+right-click → force-fire (attack ally, bypasses stance)
 - Alt+right-click → force-move (ignore obstacles/attack)
 - `src/render/cursor.rs` switches cursor frames from `mouse.shp` based on modifier + range
-- `ClickConsumed` enum replaced old `GpuSelectionConsumed(bool)` for multi-stage click gates (`b677c45`)
+- One map click system (`game::click::active_click_system`) selects and orders; the legacy `ClickConsumed` gates are gone (29s-8b-10)
 
 ## Pitfalls
 
