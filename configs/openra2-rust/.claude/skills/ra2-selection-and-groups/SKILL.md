@@ -1,6 +1,6 @@
 ---
 name: ra2-selection-and-groups
-description: Selection SSoT, subgroup filtering (Tab, double-click), control groups (Ctrl+1-9), marquee drag, mixed armed/unarmed dispatch
+description: Selection SSoT, subgroup filtering (Tab, T key), control groups (Ctrl+1-9), marquee drag, mixed armed/unarmed dispatch
 ---
 
 # RA2 Selection and Control Groups
@@ -16,7 +16,7 @@ Key refactor (429cd9d): subgroup filter lives on `SelectionState`, NOT as scatte
 ### Subgroup Filtering
 
 - [Tab] cycles the subgroup filter through distinct unit types in the selection (e.g. GTNK(2) → GI(2) → all(4))
-- Double-click a unit → selects all same-type on screen (`f08b98d`, `28ab693` — works for both VXL and infantry)
+- Double-click is two left clicks as in stock (keyboard.cpp:730): a double-click on a selected GI deploys it. Same-type select is the T key; the OpenRA double-click type select was removed in 29s-8b-8.
 - T-key → select all same-type units on map
 
 AUTO_TAB_FILTER smoke test verifies Tab cycle with 2 Grizzly + 2 GI.
