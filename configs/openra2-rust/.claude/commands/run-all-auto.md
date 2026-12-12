@@ -1,6 +1,6 @@
 # Run All AUTO Smoke Tests
 
-Run all 226 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
+Run all 227 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
 
 ## Input Validation
 
@@ -19,9 +19,9 @@ This command takes no user arguments, but it MUST validate the environment befor
 source .env && cargo build --release || exit 1
 ```
 
-### Step 2: Run the 226-Test Matrix
+### Step 2: Run the 227-Test Matrix
 
-Run each of the 226 tests below sequentially. For each test:
+Run each of the 227 tests below sequentially. For each test:
 
 - Run the command exactly as specified (AUTO_FRAME=1800, no override)
 - Capture stdout+stderr to a log file at `/tmp/auto_<name>.log`
@@ -43,7 +43,7 @@ For each test, run (set `RA2_MAP=<map>` if the test's row lists one — otherwis
 source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<map>] AUTO_FRAME=1800 AUTO_SCREENSHOT="/tmp/auto_<NAME>.png" AUTO_<NAME>=1 CAM_CPOS=<X,Y> CAM_ZOOM=<Z> cargo run --release > /tmp/auto_<name>.log 2>&1
 ```
 
-### All 226 tests with camera presets
+### All 227 tests with camera presets
 
 `RA2_MAP` is **required for every test** — every row spells out the exact map name so no test runs on an unintended layout. Two maps in use:
 
@@ -278,6 +278,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 | 224 | AUTO_HOTKEYS | 62,30 | 1.5 | heartland |
 | 225 | AUTO_UNIT_COMMANDS | 62,33 | 1.5 | heartland |
 | 226 | AUTO_SELECTION_KEYS | 62,31 | 1.5 | heartland |
+| 227 | AUTO_VIEW_KEYS | 62,31 | 1.5 | heartland |
 
 ### Known test-specific symptoms (non-blocking)
 
@@ -314,6 +315,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_GROUP_SELECTION / AUTO_GROUP_COLORS (29s-9c): press the team keys through `ButtonInput`; they log `[control-group] team N ...` lines, then one `PASS 6/6` / `PASS 2/2` / `FAIL` line at render frame 90 / 70, well inside 1800. Their cameras moved to 79,31 and 62,31.
 - AUTO_TYPE_SELECT (29s-9d-1, row 17, replaces AUTO_TAB_FILTER): taps and holds T and drags bands through `ButtonInput` and the cursor; logs `[type-select] T: ...` and `[band] ...` lines, then one `PASS 7/7` / `FAIL` line about render frame 110, well inside 1800. The long-hold step waits 0.7 s of wall clock.
 - AUTO_SELECTION_KEYS (29s-9d-2, row 226): presses P, U, Shift+U, Y, N and M through `ButtonInput`; logs `[select-keys] ...` lines (P, U, Y, N, M with their `MSG:` labels), then one `PASS 9/9` / `FAIL` line at render frame 120, well inside 1800.
+- AUTO_VIEW_KEYS (29s-9e, row 227): deploys an MCV and presses Ctrl+F1, Right, Alt+Right, F1, H, numpad 5 and F through `ButtonInput`; logs `[view-keys] ...` lines and the measured scroll (`... px over N game frames, want ...`), then one `PASS 7/7` / `FAIL` line at render frame 150, well inside 1800. Edge scrolling is off until the verdict, then restored (live runs scroll with the mouse again).
 - AUTO_ROCKETEER_SWARM: needs ~3000 frames with 4 Patriots (PASS ~38 s). At the mandatory 1800 the run ends around 18/20 kills without a PASS / FAIL line; that is not a regression.
 - Visual-only smokes (no PASS / FAIL line): AUTO_DEATH_VARIANTS, AUTO_FLAMEGUY, AUTO_WRECKAGE, AUTO_VETERANCY, AUTO_ELITE, AUTO_ELITE_GI, AUTO_VFX, AUTO_VFX_CROSS, AUTO_AA_PATRIOT, AUTO_KIROV_VS_KIROV (interactive). Judge them by `Screenshot saved` and a clean log.
 - AUTO_V3_4WAY / AUTO_V3_DIAG / AUTO_V3_MINRANGE / AUTO_V3_MAXRANGE: recommended `AUTO_FRAME` is shorter than 1800 (130 / 300 / 900 / 300 respectively) — running at 1800 is safe but produces ~50 s of post-impact idle. Smokes spawn launchers at frame 5, fire/impact early, and stay idle until the screenshot frame. Pass criteria: at least one `[combat impact] target=...` line per launcher and zero `[missile lifetime cap]` warnings.
