@@ -1,6 +1,6 @@
 ---
 name: ra2-selection-and-groups
-description: Selection SSoT, subgroup filtering (Tab, T key), control groups (stock team keys), marquee drag, mixed armed/unarmed dispatch
+description: Selection SSoT (stock CurrentObject), type select (T key), P/U/Y/N/M selection keys, rubber band, control groups (stock team keys), mixed armed/unarmed dispatch
 ---
 
 # RA2 Selection and Control Groups
@@ -9,17 +9,21 @@ Phase 27j redesigned selection around a single source of truth and OpenRA-style 
 
 ## SelectionState SSoT
 
-`src/game/selection.rs` — `SelectionState` holds full selection + active subgroup filter.
+`src/game/selection.rs` — `SelectionState { all_selected, mode, across_map }` is the stock `CurrentObject` plus `TypeSelectMode` and `SelectAcrossMap`. There is no subgroup filter: the old Tab filter was OpenRA-style and was removed in 29s-9d-1 (stock `KEYBOARD.INI` binds nothing to Tab).
 
-Key refactor (429cd9d): subgroup filter lives on `SelectionState`, NOT as scattered per-entity components. All queries derive the active set from this single resource.
+- `selection::unselect_all` is `Tactical::Unselect_All`: it empties the list and resets `mode`; `across_map` stays.
+- `selection::select` / `unselect` keep the `Selected` marker in step with the list. Every selection change goes through them.
 
-### Subgroup Filtering
+### Type Select (T key, 29s-9d-1)
 
-- [Tab] cycles the subgroup filter through distinct unit types in the selection (e.g. GTNK(2) → GI(2) → all(4))
-- Double-click is two left clicks as in stock (keyboard.cpp:730): a double-click on a selected GI deploys it. Same-type select is the T key; the OpenRA double-click type select was removed in 29s-8b-8.
-- T-key → select all same-type units on map
+`src/game/type_select.rs`, ported from meastes uicmnds.cpp 0x006F7360 / 0x006F7650 / 0x006F7670:
 
-AUTO_TAB_FILTER smoke test verifies Tab cycle with 2 Grizzly + 2 GI.
+- A T tap (500 ms or less, wall clock) runs `Command_Type_Select`: every type in the selection joins on the screen; the selection is never cleared. When the screen has nothing more, the next tap reaches across the map (`SelectAcrossMap`).
+- A lone foreign selection is dropped first (`Unselect_Foreign_Object`). The scope message (`MSG:SelAcrossScreen` etc.) is logged, not drawn yet.
+- While T is held, a click selects the whole type (`Select_Type`), a Shift-click adds or removes it (`Unselect_Type`), and a band selects every type inside it.
+- The type of an object is its rules ID from the registry (`resolve`), so GTNK and MTNK are both the Grizzly.
+
+AUTO_TYPE_SELECT checks the key and the band through the real input (PASS 7/7).
 
 ## Control Groups (stock team keys, 29s-9c)
 
@@ -43,9 +47,26 @@ Smokes:
 - AUTO_GROUP_COLORS checks that the box appears only while selected (PASS 2/2).
 - AUTO_GROUP_DISPATCH covers command routing.
 
-## Marquee Drag-Select
+### Selection Keys (P, U, Y, N, M; 29s-9d-2)
 
-`src/game/selection.rs` — drag-box selection with shift-add support (`ec1b63b`). Disambiguates click vs drag via pixel threshold (`a4f8aae`). Handles mixed VXL + infantry groups.
+`type_select::selection_keys_system`, ported from clone_ra2 uicmnds.cpp:817 and meastes 0x006F7B80 / 0x006F7EC0, display.cpp:1432:
+
+- P (`Select_All_Combatants`): the player's `IsSelectableCombatant=yes` units on the screen; once none there is left unselected, the map. Shift keeps the selection. The registry field is `TechnoDef.selectable_combatant`.
+- U / Y (`Apply_State_Command` / `Apply_Rank_Command`): the first press takes the list (the selection, else the player's on-screen units) and selects its red units (U) or elite ones (Y). Each further press steps to yellow / green (veteran / rookie). Shift keeps the selection.
+- N / M (`Next_Object` / `Prev_Object`): the next or previous unit of the player's army alone, with the view centred on it. Sell and repair modes end.
+
+AUTO_SELECTION_KEYS checks all five keys through the real keyboard (PASS 9/9).
+
+## Rubber Band (drag box, 29s-9d-1)
+
+`type_select::band_select_system` and `band_draw_system` (stock `Mouse_Left_Press` / `Held` / `Release`, tactical.cpp `Select_These`):
+
+- The press only counts on the map, outside the sell and repair modes. Ctrl and Alt do not stop a band.
+- The band starts once the mouse has moved more than 4 stock pixels; its end is clamped to the tactical view.
+- On release without Shift, the selection is cleared only if the band holds an object (of any house). An empty band goes on as a click.
+- The band takes the player's units, not buildings and not passengers.
+- The outline is one stock pixel of `PALETTE.PAL` colour 15 (white), drawn as a UI node.
+- `MarqueeState.consumed` tells `click::active_click_system` (which runs after the band) that the release was a band.
 
 ## Mixed Armed/Unarmed Dispatch
 
