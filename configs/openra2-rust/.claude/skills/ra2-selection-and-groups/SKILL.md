@@ -1,6 +1,6 @@
 ---
 name: ra2-selection-and-groups
-description: Selection SSoT, subgroup filtering (Tab, T key), control groups (Ctrl+1-9), marquee drag, mixed armed/unarmed dispatch
+description: Selection SSoT, subgroup filtering (Tab, T key), control groups (stock team keys), marquee drag, mixed armed/unarmed dispatch
 ---
 
 # RA2 Selection and Control Groups
@@ -21,16 +21,27 @@ Key refactor (429cd9d): subgroup filter lives on `SelectionState`, NOT as scatte
 
 AUTO_TAB_FILTER smoke test verifies Tab cycle with 2 Grizzly + 2 GI.
 
-## Control Groups (Ctrl+1-9)
+## Control Groups (stock team keys, 29s-9c)
 
-OpenRA-style **exclusive membership** (`ffba6b5`):
+`src/game/control_groups.rs` follows clone_ra2 init.cpp's team command classes over uicmnds.cpp:
 
-- Ctrl+N assigns selection to group N and REMOVES those units from any previous group
-- Bare N recalls group N
-- Double-tap N snaps camera to group centroid
-- PCX digit sprites from RA2 assets render the group number in faction color (`476f13e`)
+- The `ControlGroup` component is the only store (stock `TechnoClass::Group`): one team per object, 1-10, and the 0 key is team 10.
+- Ctrl+N (`Group_Assign`): the old members leave the team and the selected objects join it. An empty selection clears the team.
+- N (`Group_Select`): unselects everything first, so an empty team leaves nothing selected. A second N within 25 game frames, while the selection is exactly that team, centres the view.
+- Shift+N (`Group_Select_Members`): adds the team to the selection.
+- Alt+N (`Group_Reselect`): keeps the selection only if its first object is a foot unit of that team, then selects the team and centres the view.
+- `Center_Map`: the mean position; with more than two objects the farthest one is dropped.
+- There is no Ctrl+Shift+N in stock (that was the old OpenRA version).
+- Only the player's objects outside limbo count: passengers and garrison occupants keep their number but are never selected or assigned.
+- The number box (techno.cpp:9150 `Draw_Pips`, `health_bar::group_number_system`) shows only while the unit is selected or hovered.
+  - It is a black box edged in the house `RemapColorRGB`, with the digit in `GAME.FNT`.
+  - It sits left of the health bar.
 
-AUTO_GROUP_COLORS and AUTO_GROUP_DISPATCH verify visuals + command routing.
+Smokes:
+
+- AUTO_GROUP_SELECTION goes through the real keys (PASS 6/6).
+- AUTO_GROUP_COLORS checks that the box appears only while selected (PASS 2/2).
+- AUTO_GROUP_DISPATCH covers command routing.
 
 ## Marquee Drag-Select
 
