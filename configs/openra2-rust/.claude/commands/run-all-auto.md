@@ -1,6 +1,6 @@
 # Run All AUTO Smoke Tests
 
-Run all 231 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
+Run all 232 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
 
 ## Input Validation
 
@@ -19,9 +19,9 @@ This command takes no user arguments, but it MUST validate the environment befor
 source .env && cargo build --release || exit 1
 ```
 
-### Step 2: Run the 231-Test Matrix
+### Step 2: Run the 232-Test Matrix
 
-Run each of the 231 tests below sequentially. For each test:
+Run each of the 232 tests below sequentially. For each test:
 
 - Run the command exactly as specified (AUTO_FRAME=1800, no override)
 - Capture stdout+stderr to a log file at `/tmp/auto_<name>.log`
@@ -43,7 +43,7 @@ For each test, run (set `RA2_MAP=<map>` if the test's row lists one — otherwis
 source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<map>] AUTO_FRAME=1800 AUTO_SCREENSHOT="/tmp/auto_<NAME>.png" AUTO_<NAME>=1 CAM_CPOS=<X,Y> CAM_ZOOM=<Z> cargo run --release > /tmp/auto_<name>.log 2>&1
 ```
 
-### All 231 tests with camera presets
+### All 232 tests with camera presets
 
 `RA2_MAP` is **required for every test** — every row spells out the exact map name so no test runs on an unintended layout. Two maps in use:
 
@@ -283,6 +283,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 | 229 | AUTO_TOOLTIPS | 57,42 | 1.5 | heartland |
 | 230 | AUTO_PRIMARY_LABEL | 56,44 | 1.5 | heartland |
 | 231 | AUTO_COMMAND_BAR | 79,31 | 2.0 | heartland |
+| 232 | AUTO_DEBUG_KEYS | 62,31 | 1.5 | heartland |
 
 ### Known test-specific symptoms (non-blocking)
 
@@ -324,6 +325,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_TOOLTIPS (29s-10a/b, row 229): drives the cursor over the vehicle tab, a cameo, the power bar, the scroll-up button and the radar's Options / Diplomacy buttons, then over the Power Plant and open ground on the map (the tactical tip, 29s-10d), timed in wall-clock ms; logs one `[tooltip] ...` line per tip shown, one `[build-bar] Briefing button clicked (no dialog yet)` line and one `PASS 11/11` / `FAIL` line about 15 s after the strip is ready, well inside 1800. The screenshot shows the first cameo's tip.
 - AUTO_PRIMARY_LABEL (29s-10c, row 230): selects the primary Barracks, the other Barracks, the Power Plant, then both; logs `[primary-label] ...` lines and one `PASS 4/4` / `FAIL` line at render frame 94. The screenshot shows the `Primary` and `Power = N Drain = M` labels.
 - AUTO_COMMAND_BAR (29s-11, row 231): clicks the command bar buttons through the real cursor; logs one `[command-bar] ButtonList=...` line, one `side 0, W x H: N tiles, buttons [...]` line, `[command-bar] Team01 left / right click`, `Guard / Deploy / TypeSelect button`, `closed` / `opened` and `[control-group] team 1 ...` lines, one line per check and one `PASS 12/12` / `FAIL` line about 8 s (wall clock) after the bar is drawn, well inside 1800. The screenshot shows the open bar.
+- AUTO_DEBUG_KEYS (29s non-stock review, row 232): needs `DEBUG_HUD=1` (the matrix sets it); presses plain A, Z, F5, F8, F12, then Ctrl+Shift with each through `ButtonInput`; logs one line per check and one `PASS 6/6` / `FAIL` line at render frame 80. The stock `[hotkey] ToggleAlliance` / `PlanningMode` / `Taunt(N)` lines, `Turret rotation: ON` and `[controls] switched to right-button orders` are expected.
 - AUTO_ROCKETEER_SWARM: needs ~3000 frames with 4 Patriots (PASS ~38 s). At the mandatory 1800 the run ends around 18/20 kills without a PASS / FAIL line; that is not a regression.
 - Visual-only smokes (no PASS / FAIL line): AUTO_DEATH_VARIANTS, AUTO_FLAMEGUY, AUTO_WRECKAGE, AUTO_VETERANCY, AUTO_ELITE, AUTO_ELITE_GI, AUTO_VFX, AUTO_VFX_CROSS, AUTO_AA_PATRIOT, AUTO_KIROV_VS_KIROV (interactive). Judge them by `Screenshot saved` and a clean log.
 - AUTO_V3_4WAY / AUTO_V3_DIAG / AUTO_V3_MINRANGE / AUTO_V3_MAXRANGE: recommended `AUTO_FRAME` is shorter than 1800 (130 / 300 / 900 / 300 respectively) — running at 1800 is safe but produces ~50 s of post-impact idle. Smokes spawn launchers at frame 5, fire/impact early, and stay idle until the screenshot frame. Pass criteria: at least one `[combat impact] target=...` line per launcher and zero `[missile lifetime cap]` warnings.
