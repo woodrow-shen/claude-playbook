@@ -1,6 +1,6 @@
 # Run All AUTO Smoke Tests
 
-Run all 232 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
+Run all 235 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s, 29h and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
 
 ## Input Validation
 
@@ -19,9 +19,9 @@ This command takes no user arguments, but it MUST validate the environment befor
 source .env && cargo build --release || exit 1
 ```
 
-### Step 2: Run the 232-Test Matrix
+### Step 2: Run the 235-Test Matrix
 
-Run each of the 232 tests below sequentially. For each test:
+Run each of the 235 tests below sequentially. For each test:
 
 - Run the command exactly as specified (AUTO_FRAME=1800, no override)
 - Capture stdout+stderr to a log file at `/tmp/auto_<name>.log`
@@ -43,7 +43,7 @@ For each test, run (set `RA2_MAP=<map>` if the test's row lists one — otherwis
 source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<map>] AUTO_FRAME=1800 AUTO_SCREENSHOT="/tmp/auto_<NAME>.png" AUTO_<NAME>=1 CAM_CPOS=<X,Y> CAM_ZOOM=<Z> cargo run --release > /tmp/auto_<name>.log 2>&1
 ```
 
-### All 232 tests with camera presets
+### All 235 tests with camera presets
 
 `RA2_MAP` is **required for every test** — every row spells out the exact map name so no test runs on an unintended layout. Two maps in use:
 
@@ -284,6 +284,9 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 | 230 | AUTO_PRIMARY_LABEL | 56,44 | 1.5 | heartland |
 | 231 | AUTO_COMMAND_BAR | 79,31 | 2.0 | heartland |
 | 232 | AUTO_DEBUG_KEYS | 62,31 | 1.5 | heartland |
+| 233 | AUTO_MIND_CONTROL | 63,32 | 2.0 | heartland |
+| 234 | AUTO_PSI_WAVE | 63,34 | 2.0 | heartland |
+| 235 | AUTO_IVAN_BOMB | 63,34 | 2.0 | heartland |
 
 ### Known test-specific symptoms (non-blocking)
 
@@ -326,6 +329,9 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_PRIMARY_LABEL (29s-10c, row 230): selects the primary Barracks, the other Barracks, the Power Plant, then both; logs `[primary-label] ...` lines and one `PASS 4/4` / `FAIL` line at render frame 94. The screenshot shows the `Primary` and `Power = N Drain = M` labels.
 - AUTO_COMMAND_BAR (29s-11, row 231): clicks the command bar buttons through the real cursor; logs one `[command-bar] ButtonList=...` line, one `side 0, W x H: N tiles, buttons [...]` line, `[command-bar] Team01 left / right click`, `Guard / Deploy / TypeSelect button`, `closed` / `opened` and `[control-group] team 1 ...` lines, one line per check and one `PASS 12/12` / `FAIL` line about 8 s (wall clock) after the bar is drawn, well inside 1800. The screenshot shows the open bar.
 - AUTO_DEBUG_KEYS (29s non-stock review, row 232): needs `DEBUG_HUD=1` (the matrix sets it); presses plain A, Z, F5, F8, F12, then Ctrl+Shift with each through `ButtonInput`; logs one line per check and one `PASS 6/6` / `FAIL` line at render frame 80. The stock `[hotkey] ToggleAlliance` / `PlanningMode` / `Taunt(N)` lines, `Turret rotation: ON` and `[controls] switched to right-button orders` are expected.
+- AUTO_MIND_CONTROL (29h-1, row 233): a Yuri takes one hold-fire Grizzly, then the other (the first goes back to Multi1), is killed (the second goes back), and a second Yuri takes the first again and stays selected; logs `[mind-control] ... took ...` / `... freed back to Multi1` lines and one `PASS 4/4` / `FAIL` line about game frame 220, well inside 1800. The screenshot shows the link line from the selected Yuri to its Grizzly.
+- AUTO_PSI_WAVE (29h-1b, row 234): a Yuri deploys and pulses once; logs `[psi-wave] ... pulsed PsiWave`, two `[combat impact] ... weapon=PsiWave` kills (an enemy GI and an own GI), `... undeploys after 150 game frames` and one `PASS 6/6` / `FAIL` line about game frame 160 after the order, well inside 1800.
+- AUTO_IVAN_BOMB (29h-2, row 235): two Ivans bomb a hold-fire Grizzly and GI V; V is killed and its bomb goes off at once, killing Ivan B, who blows up too; the Grizzly's bomb goes off 451 game frames after planting and kills the Grizzly and the GI beside it. Logs `[ivan-bomb] ... planted` / `... exploded` / `IVAN ... blew up as he died` lines, three `IvanBlast at` lines and one `PASS 6/6` / `FAIL` line about game frame 455 after the orders; render frames run ahead of game frames, so it needs about 1200 render frames, inside 1800.
 - AUTO_ROCKETEER_SWARM: needs ~3000 frames with 4 Patriots (PASS ~38 s). At the mandatory 1800 the run ends around 18/20 kills without a PASS / FAIL line; that is not a regression.
 - Visual-only smokes (no PASS / FAIL line): AUTO_DEATH_VARIANTS, AUTO_FLAMEGUY, AUTO_WRECKAGE, AUTO_VETERANCY, AUTO_ELITE, AUTO_ELITE_GI, AUTO_VFX, AUTO_VFX_CROSS, AUTO_AA_PATRIOT, AUTO_KIROV_VS_KIROV (interactive). Judge them by `Screenshot saved` and a clean log.
 - AUTO_V3_4WAY / AUTO_V3_DIAG / AUTO_V3_MINRANGE / AUTO_V3_MAXRANGE: recommended `AUTO_FRAME` is shorter than 1800 (130 / 300 / 900 / 300 respectively) — running at 1800 is safe but produces ~50 s of post-impact idle. Smokes spawn launchers at frame 5, fire/impact early, and stay idle until the screenshot frame. Pass criteria: at least one `[combat impact] target=...` line per launcher and zero `[missile lifetime cap]` warnings.
