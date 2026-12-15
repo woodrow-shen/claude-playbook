@@ -1,6 +1,6 @@
 # Run All AUTO Smoke Tests
 
-Run all 240 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s, 29h and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
+Run all 243 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s, 29h and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
 
 ## Input Validation
 
@@ -19,9 +19,9 @@ This command takes no user arguments, but it MUST validate the environment befor
 source .env && cargo build --release || exit 1
 ```
 
-### Step 2: Run the 240-Test Matrix
+### Step 2: Run the 243-Test Matrix
 
-Run each of the 240 tests below sequentially. For each test:
+Run each of the 243 tests below sequentially. For each test:
 
 - Run the command exactly as specified (AUTO_FRAME=1800, no override)
 - Capture stdout+stderr to a log file at `/tmp/auto_<name>.log`
@@ -43,7 +43,7 @@ For each test, run (set `RA2_MAP=<map>` if the test's row lists one — otherwis
 source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<map>] AUTO_FRAME=1800 AUTO_SCREENSHOT="/tmp/auto_<NAME>.png" AUTO_<NAME>=1 CAM_CPOS=<X,Y> CAM_ZOOM=<Z> cargo run --release > /tmp/auto_<name>.log 2>&1
 ```
 
-### All 240 tests with camera presets
+### All 243 tests with camera presets
 
 `RA2_MAP` is **required for every test** — every row spells out the exact map name so no test runs on an unintended layout. Two maps in use:
 
@@ -292,6 +292,9 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 | 238 | AUTO_CHRONO | 63,38 | 1.2 | heartland |
 | 239 | AUTO_SUICIDE | 62,37 | 1.2 | heartland |
 | 240 | AUTO_SPY_INFILTRATE | 56,44 | 1.0 | heartland |
+| 241 | AUTO_STOLEN_TECH | 52,42 | 1.0 | heartland |
+| 242 | AUTO_STOLEN_UNITS | 58,38 | 1.0 | heartland |
+| 243 | AUTO_BUILT_COLLAPSE | 55,41 | 1.5 | heartland |
 
 ### Known test-specific symptoms (non-blocking)
 
@@ -342,6 +345,9 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_CHRONO (29h-4, row 238): Chrono Legionnaires hold and erase a GI and a Grizzly (two chained), and one teleports 10 cells mid-hold, then chases a target out of range to 3-4 cells from it; logs `[temporal] ... holds / warped out / let go`, two `[teleport] ... locked N frames` lines and one `PASS 8/8` / `FAIL` line about game frame 245, well inside 1800.
 - AUTO_SUICIDE (29h-5, row 239): a Terrorist blows himself up at a hold-fire Grizzly (it loses 56-112), a second Terrorist shot dead explodes too, then Demolition Truck A blows up at the Grizzly and its blast sets off truck B. Logs `[death-weapon] ... fired its suicide weapon` / `... fired TerrorBomb / Demobomb as it died` lines, two `[radiation] Demobomb left 100` lines and one `PASS 8/8` / `FAIL` line about game frame 370, well inside 1800.
 - AUTO_SPY_INFILTRATE (29h-6, row 240): five Multi0 spies walk into a Multi1 Power Plant, Ore Refinery, Battle Lab, War Factory and Barracks and a Multi1 spy and a Multi0 engineer into the Multi0 Air Force Command, then Multi0 builds a Grizzly and a GI that must come out veteran; logs the placements (one `Err(Occupied ...)` / `Err(NotBuildable ...)` per refused site is expected), six `[infiltrate] spy ... infiltrated ...` lines, one `[capture] engineer ... inside the footprint: Some(true)` line, `MTNK / E1 ... out` lines and one `PASS 11/11` / `FAIL` line about game frame 550, inside 1800.
+- AUTO_STOLEN_TECH (29h-7, row 241): Multi0 and Multi1 order the four stolen-tech infantry (refused), two spy waves steal the Allied and the Soviet tech from Multi2's Battle Labs (Multi2 switches from Americans to Russians between the waves), then both houses order again; logs `[production] ... refused, not buildable` lines (five before, one after: the second Yuri Prime, `BuildLimit=1`), four `[infiltrate] ... StealTech` lines, `stopped short ... walks to ... again` retry lines (expected) and one `PASS 4/4` / `FAIL` line about game frame 1050, inside 1800.
+- AUTO_STOLEN_UNITS (29h-7, row 242): the Chrono Commando, Psi Commando, Chrono Ivan and Yuri Prime fire their stock weapons one at a time (six steps, each selecting its unit with the camera on it); logs `[auto-stolen-units] step N` lines, `[teleport]`, `[mind-control] ... took`, `[ivan-bomb]`, `[psi-wave]` lines, one `[building collapse]` line (the Tesla Reactor) and one `PASS 7/7` / `FAIL` line about game frame 1310. At 1800 render frames it may end before the verdict (recommended 2400): rerun it at 2400 before calling a missing line a regression. The Chrono Ivan dying in his own bomb blast is expected.
+- AUTO_BUILT_COLLAPSE (29h-7, row 243): builds a Power Plant from the yard, places it, and a Multi1 Chrono Commando blows it up with `FakeC4`; logs one `[building collapse]` line and one `PASS 3/3` / `FAIL` line about game frame 545 (25 after the plant stands), well inside 1800.
 - AUTO_ROCKETEER_SWARM: needs ~3000 frames with 4 Patriots (PASS ~38 s). At the mandatory 1800 the run ends around 18/20 kills without a PASS / FAIL line; that is not a regression.
 - Visual-only smokes (no PASS / FAIL line): AUTO_DEATH_VARIANTS, AUTO_FLAMEGUY, AUTO_WRECKAGE, AUTO_VETERANCY, AUTO_ELITE, AUTO_ELITE_GI, AUTO_VFX, AUTO_VFX_CROSS, AUTO_AA_PATRIOT, AUTO_KIROV_VS_KIROV (interactive). Judge them by `Screenshot saved` and a clean log.
 - AUTO_V3_4WAY / AUTO_V3_DIAG / AUTO_V3_MINRANGE / AUTO_V3_MAXRANGE: recommended `AUTO_FRAME` is shorter than 1800 (130 / 300 / 900 / 300 respectively) — running at 1800 is safe but produces ~50 s of post-impact idle. Smokes spawn launchers at frame 5, fire/impact early, and stay idle until the screenshot frame. Pass criteria: at least one `[combat impact] target=...` line per launcher and zero `[missile lifetime cap]` warnings.
