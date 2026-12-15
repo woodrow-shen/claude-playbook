@@ -1,6 +1,6 @@
 # Run All AUTO Smoke Tests
 
-Run all 239 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s, 29h and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
+Run all 240 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s, 29h and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
 
 ## Input Validation
 
@@ -19,9 +19,9 @@ This command takes no user arguments, but it MUST validate the environment befor
 source .env && cargo build --release || exit 1
 ```
 
-### Step 2: Run the 239-Test Matrix
+### Step 2: Run the 240-Test Matrix
 
-Run each of the 239 tests below sequentially. For each test:
+Run each of the 240 tests below sequentially. For each test:
 
 - Run the command exactly as specified (AUTO_FRAME=1800, no override)
 - Capture stdout+stderr to a log file at `/tmp/auto_<name>.log`
@@ -43,7 +43,7 @@ For each test, run (set `RA2_MAP=<map>` if the test's row lists one — otherwis
 source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<map>] AUTO_FRAME=1800 AUTO_SCREENSHOT="/tmp/auto_<NAME>.png" AUTO_<NAME>=1 CAM_CPOS=<X,Y> CAM_ZOOM=<Z> cargo run --release > /tmp/auto_<name>.log 2>&1
 ```
 
-### All 239 tests with camera presets
+### All 240 tests with camera presets
 
 `RA2_MAP` is **required for every test** — every row spells out the exact map name so no test runs on an unintended layout. Two maps in use:
 
@@ -291,6 +291,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 | 237 | AUTO_RADIATION | 57,32 | 1.2 | heartland |
 | 238 | AUTO_CHRONO | 63,38 | 1.2 | heartland |
 | 239 | AUTO_SUICIDE | 62,37 | 1.2 | heartland |
+| 240 | AUTO_SPY_INFILTRATE | 56,44 | 1.0 | heartland |
 
 ### Known test-specific symptoms (non-blocking)
 
@@ -321,7 +322,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_CLICK_MOVE (29s-8b-6): six real-cursor clicks (the last pans the camera to the cliff at 65,31) and one `PASS` / `FAIL` line about render frame 800; `[click] ... Move ...` / `NoMove ...: Refused` and `[rally] ... rally point` lines are expected.
 - AUTO_CLICK_ATTACK (29s-8b-7): four real-cursor clicks and one `PASS` / `FAIL` line about render frame 250; `[click] ... Attack / AttackGround / AttackMove / Move / Sabotage` and `DEMOLISH:` lines (the Tech Outpost blown up) are expected.
 - AUTO_CLICK_SELECT (29s-8b-8): eight real-cursor clicks and one `PASS` / `FAIL` line about render frame 250; it switches to the right-click mode for its last two steps and back.
-- AUTO_CLICK_SPY (29s-8b-9): one real-cursor click and one `PASS` / `FAIL` line about game frame 245; one `[click] ... Capture ...: Infiltrate` line is expected.
+- AUTO_CLICK_SPY (29s-8b-9, 29h-6): one real-cursor click and one `PASS` / `FAIL` line about game frame 400 (the spy goes into the plant and Multi1 blacks out); one `[click] ... Capture ...: Infiltrate` and one `[infiltrate] ... Blackout` line are expected.
 - AUTO_HOTKEYS (29s-9a): presses twelve key combinations through `ButtonInput` and logs one `[hotkey] ...` line per command (12 lines) and one `PASS 12/12` / `FAIL` line at render frame 60; `[hotkey] 90 keys bound` with the loose `Keyboard.ini`, 91 with the `local.mix` copy.
 - AUTO_UNIT_COMMANDS (29s-9b): presses D, D, S, G and X through `ButtonInput`; logs `[hotkey]` and `[unit-command] ... deploy key / stop key / guard key / scatter key` lines, one line per check and one `PASS 4/4` / `FAIL` line at render frame 340, well inside 1800.
 - AUTO_GROUP_SELECTION / AUTO_GROUP_COLORS (29s-9c): press the team keys through `ButtonInput`; they log `[control-group] team N ...` lines, then one `PASS 6/6` / `PASS 2/2` / `FAIL` line at render frame 90 / 70, well inside 1800. Their cameras moved to 79,31 and 62,31.
@@ -340,6 +341,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_RADIATION (29h-3, row 237): a Desolator kills a GI with one rad beam, deploys and erupts at his cell (a site of 500, spread 10); the GIs at 2 and 5 cells die of radiation in that order, the Grizzly at 6 cells loses 4 a hit, the GI at 12 cells and the Desolator stay unhurt; he erupts again 334 game frames later, undeploys, and the site runs out. Logs two `[radiation] RadEruptionWeapon left 500 at ...` lines, two `[psi-wave] ... pulsed RadEruptionWeapon` lines and one `PASS 8/8` / `FAIL` line about game frame 1050 after the deploy order. At 1800 render frames it can end before the verdict (the site lasts 666 frames after the refire): rerun it with `AUTO_FRAME=2400` before calling a missing line a regression.
 - AUTO_CHRONO (29h-4, row 238): Chrono Legionnaires hold and erase a GI and a Grizzly (two chained), and one teleports 10 cells mid-hold, then chases a target out of range to 3-4 cells from it; logs `[temporal] ... holds / warped out / let go`, two `[teleport] ... locked N frames` lines and one `PASS 8/8` / `FAIL` line about game frame 245, well inside 1800.
 - AUTO_SUICIDE (29h-5, row 239): a Terrorist blows himself up at a hold-fire Grizzly (it loses 56-112), a second Terrorist shot dead explodes too, then Demolition Truck A blows up at the Grizzly and its blast sets off truck B. Logs `[death-weapon] ... fired its suicide weapon` / `... fired TerrorBomb / Demobomb as it died` lines, two `[radiation] Demobomb left 100` lines and one `PASS 8/8` / `FAIL` line about game frame 370, well inside 1800.
+- AUTO_SPY_INFILTRATE (29h-6, row 240): five Multi0 spies walk into a Multi1 Power Plant, Ore Refinery, Battle Lab, War Factory and Barracks and a Multi1 spy and a Multi0 engineer into the Multi0 Air Force Command, then Multi0 builds a Grizzly and a GI that must come out veteran; logs the placements (one `Err(Occupied ...)` / `Err(NotBuildable ...)` per refused site is expected), six `[infiltrate] spy ... infiltrated ...` lines, one `[capture] engineer ... inside the footprint: Some(true)` line, `MTNK / E1 ... out` lines and one `PASS 11/11` / `FAIL` line about game frame 550, inside 1800.
 - AUTO_ROCKETEER_SWARM: needs ~3000 frames with 4 Patriots (PASS ~38 s). At the mandatory 1800 the run ends around 18/20 kills without a PASS / FAIL line; that is not a regression.
 - Visual-only smokes (no PASS / FAIL line): AUTO_DEATH_VARIANTS, AUTO_FLAMEGUY, AUTO_WRECKAGE, AUTO_VETERANCY, AUTO_ELITE, AUTO_ELITE_GI, AUTO_VFX, AUTO_VFX_CROSS, AUTO_AA_PATRIOT, AUTO_KIROV_VS_KIROV (interactive). Judge them by `Screenshot saved` and a clean log.
 - AUTO_V3_4WAY / AUTO_V3_DIAG / AUTO_V3_MINRANGE / AUTO_V3_MAXRANGE: recommended `AUTO_FRAME` is shorter than 1800 (130 / 300 / 900 / 300 respectively) — running at 1800 is safe but produces ~50 s of post-impact idle. Smokes spawn launchers at frame 5, fire/impact early, and stay idle until the screenshot frame. Pass criteria: at least one `[combat impact] target=...` line per launcher and zero `[missile lifetime cap]` warnings.

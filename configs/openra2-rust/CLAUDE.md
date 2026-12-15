@@ -37,12 +37,14 @@ License: GPL-3.0. Owner: Woodrow Shen.
 - Integer math only in game logic; f32/f64 only in rendering
 - **NEVER hardcode local paths** -- use environment variables via `.env`
 - **NEVER commit** `.gitmodules`, `claude-playbook/`, `.claude/`, or `CLAUDE.md` (enforced by `.claude/hooks/enforce-no-blacklist-commit.sh`)
-- **ALL commits** must end with these two trailers in this exact order:
+- **ALL commits** must end with these two trailers in this exact order (the sign-off comes from `git commit -s`):
 
   ```text
-  Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
+  Co-Authored-By: Claude <running model> <noreply@anthropic.com>
   Signed-off-by: Woodrow Shen <woodrow.shen@gmail.com>
   ```
+
+  `<running model>` is the model of this session (e.g. `Opus 5.5` for `claude-opus-5-5`), never a hard-coded version. Enforced by `.claude/hooks/enforce-coauthor-model.py`, which reads the model from the session transcript and blocks a `git commit` whose trailer names another model or is missing.
 
 ## Documentation Rules
 
