@@ -24,7 +24,7 @@ Read the complete overview: [docs/guides/overview.md](docs/guides/overview.md)
 |--------|----------|-------------|
 | **Global** | Cross-project commands (installed to `~/.claude`) | 21 commands, 13 agents, 2 skills, 9 rules |
 | **Debugging** | Kernel debugging and coredump analysis | Skeleton config |
-| **OpenRA2-Rust** | OpenRA2 Rust project | 2 commands, 12 skills, git workflow rules + canonical-source / AUTO-test hooks |
+| **OpenRA2-Rust** | OpenRA2 Rust project | 2 commands, 22 skills, git workflow rules + canonical-source / AUTO-test hooks |
 | **Linux** | Gamified Linux kernel learning | 1 command, 60 skills, 13 realms |
 | **jarvis-os** | Agent-native OS experiment | 1 rule (English-only sources) |
 
