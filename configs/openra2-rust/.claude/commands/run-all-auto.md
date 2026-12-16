@@ -1,6 +1,6 @@
 # Run All AUTO Smoke Tests
 
-Run all 245 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s, 29h and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
+Run all 246 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s, 29h and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
 
 ## Input Validation
 
@@ -19,9 +19,9 @@ This command takes no user arguments, but it MUST validate the environment befor
 source .env && cargo build --release || exit 1
 ```
 
-### Step 2: Run the 244-Test Matrix
+### Step 2: Run the 246-Test Matrix
 
-Run each of the 245 tests below sequentially. For each test:
+Run each of the 246 tests below sequentially. For each test:
 
 - Run the command exactly as specified (AUTO_FRAME=1800, no override)
 - Capture stdout+stderr to a log file at `/tmp/auto_<name>.log`
@@ -43,7 +43,7 @@ For each test, run (set `RA2_MAP=<map>` if the test's row lists one — otherwis
 source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<map>] AUTO_FRAME=1800 AUTO_SCREENSHOT="/tmp/auto_<NAME>.png" AUTO_<NAME>=1 CAM_CPOS=<X,Y> CAM_ZOOM=<Z> cargo run --release > /tmp/auto_<name>.log 2>&1
 ```
 
-### All 245 tests with camera presets
+### All 246 tests with camera presets
 
 `RA2_MAP` is **required for every test** — every row spells out the exact map name so no test runs on an unintended layout. Two maps in use:
 
@@ -297,6 +297,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 | 243 | AUTO_BUILT_COLLAPSE | 55,41 | 1.5 | heartland |
 | 244 | AUTO_BUILDUP | 56,42 | 1.5 | heartland |
 | 245 | AUTO_SELL_REVERSE | 57,42 | 1.5 | heartland |
+| 246 | AUTO_MCV_UNDEPLOY | 58,44 | 1.5 | heartland |
 
 ### Known test-specific symptoms (non-blocking)
 
@@ -352,6 +353,8 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_BUILT_COLLAPSE (29h-7, row 243): builds a Power Plant from the yard, places it, and a Multi1 Chrono Commando blows it up with `FakeC4`; logs one `[building collapse]` line and one `PASS 3/3` / `FAIL` line about game frame 545 (25 after the plant stands), well inside 1800.
 - AUTO_BUILDUP (29b-2a, row 244): an MCV deploys (its yard builds up for 28 game frames and a sale mid-buildup is refused), then a Power Plant and a Patriot are built and placed from the factory; logs `[construction] ... opened` lines and one `PASS 7/7` / `FAIL` line about game frame 1170 (FAIL by game frame 1400). Render frames run ahead of game frames, so at 1800 it may end before the verdict (recommended 3000): rerun at 3000 before calling a missing line a regression. One `[sell] GACNST of Multi0 refused: still building up` line is expected. AUTO_FREE_UNIT's miner now arrives about 47 game frames after the placement (the refinery's buildup).
 - AUTO_SELL_REVERSE (29b-2c, row 245): a Power Plant and then the yard are sold; logs `[sell] ... selling: refund N at the end, crew [...]` and `... sold for N` lines and one `PASS 3/3` / `FAIL` line about game frame 171, well inside 1800 (one `second GAPOWR killed at stage 10` line is expected). The crew (one E1 from each plant; three men, at most one ENGINEER, from the yard) stays on the map. From 29b-2c on, a sale pays at the end of the reversed buildup: AUTO_SELL_REPAIR, AUTO_SIDEBAR_BUTTONS, AUTO_POWER_CREDITS, AUTO_RADAR and AUTO_SPY_SATELLITE log `[sell] ... selling` before `sold for`.
+- AUTO_MCV_UNDEPLOY (29b-2d, row 246): the yard is selected and clicked to open ground through the real cursor; logs `[redeploy] ... packs up to drive to ...`, `[sell] GACNST ... packed up into AMCV on ...` and one `PASS` / `FAIL` line about game frame 217, well inside 1800.
+- Timing flakes seen in the 2026-12-16 matrix (rerun once before calling a regression): AUTO_HARVEST_PARKED (no unload within 900 game frames), AUTO_EDGE_SCROLL (`full_speed: false`: the scroll inertia ramps on wall-clock system ticks, so a loaded machine measures about 11 px instead of 13 per game frame). AUTO_STOLEN_UNITS needs `AUTO_FRAME=2400` (PASS 7/7 about game frame 1310); at 1800 it ends after step 4 without a verdict.
 - AUTO_ROCKETEER_SWARM: needs ~3000 frames with 4 Patriots (PASS ~38 s). At the mandatory 1800 the run ends around 18/20 kills without a PASS / FAIL line; that is not a regression.
 - Visual-only smokes (no PASS / FAIL line): AUTO_DEATH_VARIANTS, AUTO_FLAMEGUY, AUTO_WRECKAGE, AUTO_VETERANCY, AUTO_ELITE, AUTO_ELITE_GI, AUTO_VFX, AUTO_VFX_CROSS, AUTO_AA_PATRIOT, AUTO_KIROV_VS_KIROV (interactive). Judge them by `Screenshot saved` and a clean log.
 - AUTO_V3_4WAY / AUTO_V3_DIAG / AUTO_V3_MINRANGE / AUTO_V3_MAXRANGE: recommended `AUTO_FRAME` is shorter than 1800 (130 / 300 / 900 / 300 respectively) — running at 1800 is safe but produces ~50 s of post-impact idle. Smokes spawn launchers at frame 5, fire/impact early, and stay idle until the screenshot frame. Pass criteria: at least one `[combat impact] target=...` line per launcher and zero `[missile lifetime cap]` warnings.
