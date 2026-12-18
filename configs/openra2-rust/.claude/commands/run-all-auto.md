@@ -1,6 +1,6 @@
 # Run All AUTO Smoke Tests
 
-Run all 246 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s, 29h and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
+Run all 255 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s, 29h and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
 
 ## Input Validation
 
@@ -19,9 +19,9 @@ This command takes no user arguments, but it MUST validate the environment befor
 source .env && cargo build --release || exit 1
 ```
 
-### Step 2: Run the 246-Test Matrix
+### Step 2: Run the 255-Test Matrix
 
-Run each of the 246 tests below sequentially. For each test:
+Run each of the 255 tests below sequentially. For each test:
 
 - Run the command exactly as specified (AUTO_FRAME=1800, no override)
 - Capture stdout+stderr to a log file at `/tmp/auto_<name>.log`
@@ -43,7 +43,7 @@ For each test, run (set `RA2_MAP=<map>` if the test's row lists one — otherwis
 source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<map>] AUTO_FRAME=1800 AUTO_SCREENSHOT="/tmp/auto_<NAME>.png" AUTO_<NAME>=1 CAM_CPOS=<X,Y> CAM_ZOOM=<Z> cargo run --release > /tmp/auto_<name>.log 2>&1
 ```
 
-### All 246 tests with camera presets
+### All 255 tests with camera presets
 
 `RA2_MAP` is **required for every test** — every row spells out the exact map name so no test runs on an unintended layout. Two maps in use:
 
@@ -298,6 +298,16 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 | 244 | AUTO_BUILDUP | 56,42 | 1.5 | heartland |
 | 245 | AUTO_SELL_REVERSE | 57,42 | 1.5 | heartland |
 | 246 | AUTO_MCV_UNDEPLOY | 58,44 | 1.5 | heartland |
+| 247 | AUTO_WALL_LINE | 58,42 | 1.5 | heartland |
+| 248 | AUTO_AA_TURRET | 56,44 | 1.5 | heartland |
+| 249 | AUTO_PILLBOX | 54,43 | 1.5 | heartland |
+| 250 | AUTO_GRAND_CANNON | 52,44 | 1.2 | heartland |
+| 251 | AUTO_TESLA_COIL | 54,44 | 1.5 | heartland |
+| 252 | AUTO_PRISM_TOWER | 56,43 | 1.2 | heartland |
+| 253 | AUTO_GAP_GENERATOR | 58,43 | 1.2 | heartland |
+| 254 | AUTO_AA_TRACKING | 53,43 | 1.2 | heartland |
+| 255 | AUTO_BUILDING_EXPLOSION | 54,43 | 1.5 | heartland |
+| 256 | AUTO_PRISM_MULTI | 58,44 | 0.8 | heartland |
 
 ### Known test-specific symptoms (non-blocking)
 
@@ -314,7 +324,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_SIDEBAR_FRAME (29s-2): logs one `[sidebar-frame] side 0, 720 lines, 9 cameo rows` line and one `PASS 5/5` / `FAIL` line at frame 10; the screenshot shows the Allied sidebar frame at the right with the Soviet frame beside it. FAIL without `RA2_ASSETS_DIR`.
 - AUTO_SIDEBAR_CLICK (29s-3): clicks the GI cameo through the real cursor and logs three `[build-bar] left click on E1` lines, one `right click on E1: Some(Suspend)` line and one `PASS` / `FAIL` line at render frame 120, well before 1800; the screenshot shows the GI cell with On Hold, the count 3 and the build clock. AUTO_SIDEBAR (29s-3 on) judges the GI cell one frame after the lines resume (count 3, clock on) instead of at frame 220.
 - AUTO_BUILD_HARRIER (29s-3 fix): logs `the line took 4 of 5 Harriers`, one `[production] ORCA ... refused, not buildable` line (no dock left), `parked on GAAIRC pad N` lines, one `first Harrier ... sent to` line and one `PASS` / `FAIL` line about game frame 1070 (the Harrier flies to a ground point and lands back on its pad). At 1800 render frames it may end before the verdict; rerun with `AUTO_FRAME=3000` before calling a missing line a regression.
-- AUTO_FORCE_FIRE_OWN (29s-3 fix): three `step N: Ctrl-click` lines, `AttackGround` / `AttackOrder ... force_fire=true` order lines, `[combat impact] target=<plant>` lines (the Grizzly's one 105mm shell, then two Mavericks) and one `PASS` / `FAIL` line about game frame 320, well before 1800. No Harrier may take a `[combat impact]` of its own missile.
+- AUTO_FORCE_FIRE_OWN (29s-3 fix; step 4 added in 29f): four `step N: Ctrl-click` lines (step 4 on the ground beside the yard, logging `building under the mouse None` and an `AttackGround` order), `AttackGround` / `AttackOrder ... force_fire=true` order lines, `[combat impact] target=<plant>` lines (the Grizzly's one 105mm shell, then two Mavericks) and one `PASS` / `FAIL` line about game frame 320, well before 1800. No Harrier may take a `[combat impact]` of its own missile.
 - AUTO_AMMO_PIPS (29s-3 fix): logs `armed with 1 pip`, `fired: ammo 0, no pip` and `reloaded: ammo 1, one pip`, then one `PASS` / `FAIL` line about game frame 560 (FAIL 900 game frames after the order), well inside 1800 render frames.
 - AUTO_SIDEBAR_BUTTONS (29s-4): clicks the sidebar buttons and the map through the real cursor; logs `[build-bar] Sell button` / `Repair button` / `tab 2`, `[sell-repair] click on GAPOWR` / `GAPILE`, `[sell] GAPOWR of Multi0 sold for 400`, one `[repair] GAPILE ... paid 1` line per repair step, `fully repaired` and `mode ended` lines, then one `PASS` / `FAIL` line about game frame 1210 (FAIL 900 game frames after the Power Plant is ordered). At 1800 render frames it may end before the verdict (recommended 2400): rerun it at 2400 before calling a missing line a regression.
 - AUTO_POWER_CREDITS (29s-5): logs `settled at game frame N: pips (g, y, r)`, `[sell] GAPOWR of Multi0 sold for 400`, `the stock roll [...]` and `first credits step shows 10050`, then one `PASS` / `FAIL` line about game frame 285 (FAIL 900 game frames after the base stood), well inside 1800 render frames.
@@ -342,7 +352,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_DEBUG_KEYS (29s non-stock review, row 232): needs `DEBUG_HUD=1` (the matrix sets it); presses plain A, Z, F5, F8, F12, then Ctrl+Shift with each through `ButtonInput`; logs one line per check and one `PASS 6/6` / `FAIL` line at render frame 80. The stock `[hotkey] ToggleAlliance` / `PlanningMode` / `Taunt(N)` lines, `Turret rotation: ON` and `[controls] switched to right-button orders` are expected.
 - AUTO_MIND_CONTROL (29h-1, row 233): a Yuri takes one hold-fire Grizzly, then the other (the first goes back to Multi1), is killed (the second goes back), and a second Yuri takes the first again and stays selected; logs `[mind-control] ... took ...` / `... freed back to Multi1` lines and one `PASS 4/4` / `FAIL` line about game frame 220, well inside 1800. The screenshot shows the link line from the selected Yuri to its Grizzly.
 - AUTO_PSI_WAVE (29h-1b, row 234): a Yuri deploys and pulses once; logs `[psi-wave] ... pulsed PsiWave`, two `[combat impact] ... weapon=PsiWave` kills (an enemy GI and an own GI), `... undeploys after 150 game frames` and one `PASS 6/6` / `FAIL` line about game frame 160 after the order, well inside 1800.
-- AUTO_IVAN_BOMB (29h-2, row 235): two Ivans bomb a hold-fire Grizzly and GI V; V is killed and its bomb goes off at once, killing Ivan B, who blows up too; the Grizzly's bomb goes off 451 game frames after planting and kills the Grizzly and the GI beside it. Logs `[ivan-bomb] ... planted` / `... exploded` / `IVAN ... blew up as he died` lines, three `IvanBlast at` lines and one `PASS 6/6` / `FAIL` line about game frame 455 after the orders; render frames run ahead of game frames, so it needs about 1200 render frames, inside 1800.
+- AUTO_IVAN_BOMB (29h-2, row 235): two Ivans bomb a hold-fire Grizzly and GI V; V is killed and its bomb goes off at once, sparing Ivan B (its planter: stock blasts skip their source); the smoke then kills B, who blows up; the Grizzly's bomb goes off 451 game frames after planting and kills the Grizzly and the GI beside it. Logs `[ivan-bomb] ... planted` / `... exploded` / `IVAN ... blew up as he died` lines, three `IvanBlast at` lines and one `PASS 6/6` / `FAIL` line about game frame 455 after the orders; render frames run ahead of game frames, so it needs about 1200 render frames, inside 1800.
 - AUTO_BOMB_DEFUSE (29h-2b, row 236): an engineer walks within `BombSight=4` of an enemy bomb on an own Grizzly, sees it at the next 45-frame pass, defuses it with `DefuseKit`; the other Grizzly's bomb goes off on time. Logs `[ivan-bomb] ... defused`, two `IvanBlast at` lines (the other Grizzly, then its Ivan) and one `PASS 6/6` / `FAIL` line about game frame 455 after the orders; it needs about 1200 render frames, inside 1800.
 - AUTO_RADIATION (29h-3, row 237): a Desolator kills a GI with one rad beam, deploys and erupts at his cell (a site of 500, spread 10); the GIs at 2 and 5 cells die of radiation in that order, the Grizzly at 6 cells loses 4 a hit, the GI at 12 cells and the Desolator stay unhurt; he erupts again 334 game frames later, undeploys, and the site runs out. Logs two `[radiation] RadEruptionWeapon left 500 at ...` lines, two `[psi-wave] ... pulsed RadEruptionWeapon` lines and one `PASS 8/8` / `FAIL` line about game frame 1050 after the deploy order. At 1800 render frames it can end before the verdict (the site lasts 666 frames after the refire): rerun it with `AUTO_FRAME=2400` before calling a missing line a regression.
 - AUTO_CHRONO (29h-4, row 238): Chrono Legionnaires hold and erase a GI and a Grizzly (two chained), and one teleports 10 cells mid-hold, then chases a target out of range to 3-4 cells from it; logs `[temporal] ... holds / warped out / let go`, two `[teleport] ... locked N frames` lines and one `PASS 8/8` / `FAIL` line about game frame 245, well inside 1800.
@@ -355,6 +365,16 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_SELL_REVERSE (29b-2c, row 245): a Power Plant and then the yard are sold; logs `[sell] ... selling: refund N at the end, crew [...]` and `... sold for N` lines and one `PASS 3/3` / `FAIL` line about game frame 171, well inside 1800 (one `second GAPOWR killed at stage 10` line is expected). The crew (one E1 from each plant; three men, at most one ENGINEER, from the yard) stays on the map. From 29b-2c on, a sale pays at the end of the reversed buildup: AUTO_SELL_REPAIR, AUTO_SIDEBAR_BUTTONS, AUTO_POWER_CREDITS, AUTO_RADAR and AUTO_SPY_SATELLITE log `[sell] ... selling` before `sold for`.
 - AUTO_MCV_UNDEPLOY (29b-2d, row 246): the yard is selected and clicked to open ground through the real cursor; logs `[redeploy] ... packs up to drive to ...`, `[sell] GACNST ... packed up into AMCV on ...` and one `PASS` / `FAIL` line about game frame 217, well inside 1800.
 - Timing flakes seen in the 2026-12-16 matrix (rerun once before calling a regression): AUTO_HARVEST_PARKED (no unload within 900 game frames), AUTO_EDGE_SCROLL (`full_speed: false`: the scroll inertia ramps on wall-clock system ticks, so a loaded machine measures about 11 px instead of 13 per game frame). AUTO_STOLEN_UNITS needs `AUTO_FRAME=2400` (PASS 7/7 about game frame 1310); at 1800 it ends after step 4 without a verdict.
+- AUTO_WALL_LINE (29f-0, row 247): builds three Allied Walls from the factory; the second joins the first five cells away (one `[wall] GAWALL of Multi0 at ... joins 4 segments` line), the third stands alone six cells north; logs one `PASS 6/6` / `FAIL` line (the sixth check: each wall along the run draws in front of its west neighbour) about game frame 410, well inside 1800.
+- AUTO_AA_TURRET (29f-0b, row 248): a Patriot and a Flak Cannon turn to a Kirov at the stock `ROT=`; one `PASS 4/4` / `FAIL` line about game frame 115, well inside 1800.
+- AUTO_PILLBOX (29f-1, row 249): a Pill Box and a Sentry Gun fire at GIs; one `[auto-pillbox] both guns fire on the ground` line and one `PASS 8/8` / `FAIL` line (the seventh check: the Sentry Gun's flash at its turret pivot plus its FLH; the eighth: both guns fire on a ground cell) about game frame 185, well inside 1800.
+- AUTO_GRAND_CANNON (29f-1, row 250): the Grand Cannon turns 180 degrees in about 128 frames, recoils its barrel and stops on low power; one `PASS 6/6` / `FAIL` line about game frame 440, inside 1800.
+- AUTO_TESLA_COIL (29f-2, row 251): the coil charges 28 frames, Tesla Troopers overpower it; `[delayed-fire] ... charging`, `[overpower] ...` and `[power] TESLA ... offline` / `back online` lines are expected; one `PASS 6/6` / `FAIL` line about game frame 370; at 1800 render frames it can end before the verdict (recommended 3600).
+- AUTO_PRISM_TOWER (29f-3, row 252): two Prism Towers support a third; `[prism] ... supports`, `... charges with 2 supporters`, `... support beam ...` and `[combat impact] ... dmg=480` lines are expected; one `PASS 4/4` / `FAIL` line about game frame 190, inside 1800 (recommended 2400).
+- AUTO_GAP_GENERATOR (29f-4, row 253): a Multi1 Gap Generator turns a fogged cell black and back; `[gap] ... jams 10 cells` / `... stops jamming` lines are expected; the gap stays black about five seconds before the sale; one `PASS 5/5` / `FAIL` line about render frame 490 (recommended 900).
+- AUTO_AA_TRACKING (29f-0b, row 254): a Kirov flies ten cells past a Patriot and a Flak Cannon; logs two `faces the Kirov` lines and one `PASS 5/5` / `FAIL` line when it arrives, about game frame 620, well inside 1800 (the Patriot stays on it, the Flak Cannon turns no faster than ROT 8 and keeps up, both sweep and fire, the Kirov is hit).
+- AUTO_BUILDING_EXPLOSION (29f-1, row 255): a Pill Box, a Sentry Gun and a Barracks are destroyed one at a time at a quarter game speed; logs `three buildings stand`, one `... destroyed` line per building and one `PASS 3/3` / `FAIL` line about game frame 200 (one stock `Explosion=` anim per foundation cell, on the cell's ground), well inside 1800.
+- AUTO_PRISM_MULTI (29f-3, row 256): three Prism Towers each fire at their own Apocalypse and an idle fourth one supports; `[prism] ... charges with 0 supporters` lines for the armed towers, `... supports ...` lines from the idle one, and one `PASS 3/3` / `FAIL` line about game frame 190, well inside 1800. Later `supports` lines from an armed tower whose Apocalypse died are expected (it is no longer attacking).
 - AUTO_ROCKETEER_SWARM: needs ~3000 frames with 4 Patriots (PASS ~38 s). At the mandatory 1800 the run ends around 18/20 kills without a PASS / FAIL line; that is not a regression.
 - Visual-only smokes (no PASS / FAIL line): AUTO_DEATH_VARIANTS, AUTO_FLAMEGUY, AUTO_WRECKAGE, AUTO_VETERANCY, AUTO_ELITE, AUTO_ELITE_GI, AUTO_VFX, AUTO_VFX_CROSS, AUTO_AA_PATRIOT, AUTO_KIROV_VS_KIROV (interactive). Judge them by `Screenshot saved` and a clean log.
 - AUTO_V3_4WAY / AUTO_V3_DIAG / AUTO_V3_MINRANGE / AUTO_V3_MAXRANGE: recommended `AUTO_FRAME` is shorter than 1800 (130 / 300 / 900 / 300 respectively) — running at 1800 is safe but produces ~50 s of post-impact idle. Smokes spawn launchers at frame 5, fire/impact early, and stay idle until the screenshot frame. Pass criteria: at least one `[combat impact] target=...` line per launcher and zero `[missile lifetime cap]` warnings.
