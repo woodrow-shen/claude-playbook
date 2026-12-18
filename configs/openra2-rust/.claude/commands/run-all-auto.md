@@ -308,6 +308,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 | 254 | AUTO_AA_TRACKING | 53,43 | 1.2 | heartland |
 | 255 | AUTO_BUILDING_EXPLOSION | 54,43 | 1.5 | heartland |
 | 256 | AUTO_PRISM_MULTI | 58,44 | 0.8 | heartland |
+| 257 | AUTO_GC_PLANT | 50,42 | 1.2 | heartland |
 
 ### Known test-specific symptoms (non-blocking)
 
@@ -375,6 +376,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_AA_TRACKING (29f-0b, row 254): a Kirov flies ten cells past a Patriot and a Flak Cannon; logs two `faces the Kirov` lines and one `PASS 5/5` / `FAIL` line when it arrives, about game frame 620, well inside 1800 (the Patriot stays on it, the Flak Cannon turns no faster than ROT 8 and keeps up, both sweep and fire, the Kirov is hit).
 - AUTO_BUILDING_EXPLOSION (29f-1, row 255): a Pill Box, a Sentry Gun and a Barracks are destroyed one at a time at a quarter game speed; logs `three buildings stand`, one `... destroyed` line per building and one `PASS 3/3` / `FAIL` line about game frame 200 (one stock `Explosion=` anim per foundation cell, on the cell's ground), well inside 1800.
 - AUTO_PRISM_MULTI (29f-3, row 256): three Prism Towers each fire at their own Apocalypse and an idle fourth one supports; `[prism] ... charges with 0 supporters` lines for the armed towers, `... supports ...` lines from the idle one, and one `PASS 3/3` / `FAIL` line about game frame 190, well inside 1800. Later `supports` lines from an armed tower whose Apocalypse died are expected (it is no longer attacking).
+- AUTO_GC_PLANT (29f-1, row 257): a Grand Cannon shells an enemy Power Plant; one `shell N took D` line per hit (190-234 each) and one `PASS 2/2` / `FAIL` line about game frame 510, inside 1800.
 - AUTO_ROCKETEER_SWARM: needs ~3000 frames with 4 Patriots (PASS ~38 s). At the mandatory 1800 the run ends around 18/20 kills without a PASS / FAIL line; that is not a regression.
 - Visual-only smokes (no PASS / FAIL line): AUTO_DEATH_VARIANTS, AUTO_FLAMEGUY, AUTO_WRECKAGE, AUTO_VETERANCY, AUTO_ELITE, AUTO_ELITE_GI, AUTO_VFX, AUTO_VFX_CROSS, AUTO_AA_PATRIOT, AUTO_KIROV_VS_KIROV (interactive). Judge them by `Screenshot saved` and a clean log.
 - AUTO_V3_4WAY / AUTO_V3_DIAG / AUTO_V3_MINRANGE / AUTO_V3_MAXRANGE: recommended `AUTO_FRAME` is shorter than 1800 (130 / 300 / 900 / 300 respectively) — running at 1800 is safe but produces ~50 s of post-impact idle. Smokes spawn launchers at frame 5, fire/impact early, and stay idle until the screenshot frame. Pass criteria: at least one `[combat impact] target=...` line per launcher and zero `[missile lifetime cap]` warnings.
