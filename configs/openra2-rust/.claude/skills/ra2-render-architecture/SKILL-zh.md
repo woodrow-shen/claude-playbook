@@ -1,6 +1,6 @@
 ---
 name: ra2-render-architecture
-description: Render Architecture v2（Phase 30.1）研究 — 原版 RA2 單一 Z 緩衝（voxel 跟 SHP 一樣貼圖）、Bevy 0.15 深度與批次事實、建議的單一深度設計與遷移順序
+description: Render Architecture v2（Phase 30.1）研究 — 原版 RA2 單一 Z 緩衝（voxel 跟 SHP 一樣貼圖）、Bevy 0.20 深度與批次事實、建議的單一深度設計與遷移順序
 ---
 
 # RA2 Render Architecture v2
@@ -54,26 +54,42 @@ Phase 30.1（ROADMAP「Phase 30.1: Render Architecture v2」）的研究，排�
   `RenderVoxelsInfo` 沒有 `ZOffset` 欄位；偏移之後經 `IRenderable.WithZOffset` 加上。
   sprite 的深度路徑沒有查到。
 
-## Bevy 0.15 事實（對照本機 0.15.3 原始碼）
+## Bevy 0.20 事實（對照本機 0.20.1 原始碼，2026-12-21）
 
-- `Camera2d` 本來就有深度：`AlphaMode2d::Opaque` 與 `Mask(cutoff)` 的 `Mesh2d` 進入分箱的
-  `Opaque2d` / `AlphaMask2d` 階段，寫深度、比較 `GreaterEqual`；`Blend`（`Transparent2d`）
-  依 z 排序，只測不寫。一般 `Sprite` 只走 `Transparent2d`，從不寫深度。
-- 批次需要相同 pipeline、draw function、bind group（material）與 mesh。排序階段只有排序後
-  相鄰的項目能合併，material 交錯就斷批；分箱階段不論順序都依 key 合併。這就是 28c-2
-  1351 個獨立 material 平均掉 24%、最差掉 59% FPS 的原因。
-- 0.15 沒有逐 instance 標記（`MeshTag` 在 0.16 才有，PR #17648）。逐 instance 資料走自訂的
-  instance vertex buffer（`VertexStepMode::Instance`，`custom_shader_instancing` 範例）：
-  很多四邊形一次 `draw_indexed`，整批只有一個排序鍵。
-- 相機的深度貼圖屬於 render world；要取樣得寫 render-world 節點或複製一份
-  （`render_depth_to_texture` 範例比 0.15 新）。最簡單的做法是所有要測深度的內容放在同一台相機。
+- sprite 現在是 mesh：`SpriteMeshPlugin` 給每個 `Sprite` 一個共用的單位四邊形 `Mesh2d` 與
+  `MeshMaterial2d<SpriteMeshMaterial>`（`bevy_sprite_render/src/sprite_mesh/mod.rs`）。舊的
+  sprite pipeline 只畫 `Text2d`。自訂 sprite shader 用 `SpriteMaterial<M: MaterialExtension2d>`。
+- `Sprite.alpha_mode`（`SpriteAlphaMode::Opaque` / `Mask(cutoff)` / `Blend`，預設 `Blend`）決定階段：
+  Opaque 與 Mask 進分箱的 `Opaque2d` / `AlphaMask2d`，寫深度（`Depth32Float`、`GreaterEqual`）；
+  `Blend` 進排序的 `Transparent2d`（排序鍵 = z + `depth_bias`），只測不寫。
+- sprite material 依不同的 `Sprite` 值快取（圖片、atlas layout 與 index、顏色、翻轉、尺寸、rect、
+  alpha 模式、anchor），所以每個動畫格或 tint 都是一個 material asset。這個 material 是 bindless
+  （`#[bindless]`，Linux 每個 slab 最多 2048 個資源），分箱的 bin key 用 slab 的 bind group，
+  所以支援 bindless 時不同 sprite material 仍能合批。依賴之前要在執行時確認 bindless 有開（裝置 features）。
+- 批次需要相同 pipeline、draw function、bind group（material 或 bindless slab）與 mesh。排序階段只有
+  排序後相鄰的項目能合併，material 交錯就斷批；分箱階段不論順序都依 key 合併。這就是 28c-2
+  1351 個獨立 material 平均掉 24%、最差掉 59% FPS 的原因（Bevy 0.15，沒有 bindless）。
+- 0.20 的 `MeshTag`（每個 instance 一個 u32）`Mesh2d` 與 `Mesh3d` 都能用；fragment shader 可以寫
+  `@builtin(frag_depth)`。
+- 深度仍是每台相機各自一份：每個 `Camera2d` view 有自己的 `view_depth_texture`，每個 view 清成 0.0；
+  `Camera3d` 也有自己的。2D 與 3D 相機永遠不共用遮擋；`Mesh2d` 只在 `Core2d` 畫，`Mesh3d` 只在
+  `Core3d` 畫。單一深度模型仍然需要單一相機。
+- render pass 是 `Core2d` / `Core3d` schedule 裡的 system（0.19）。每個 pass 各自結束一個 command
+  buffer，所以每多一台相機就多付固定的 pass（writeback、resolve、upscale）：七台相機吃掉 19% fps，
+  暫時以 `Msaa::Off` 解決（PROJECT_STATUS 技術債「30.0 MSAA」）。減少相機本身也是效能修正。
+- 在 `Camera3d` 加 `ClusterConfig::None` 會讓 0.20 崩潰（寬 0 的 clustering dummy texture）；
+  需要時改用全域 `GlobalClusterSettings.gpu_clustering = None` 關掉 GPU clustering。
 - `bevy_sprite3d` 依（圖片、alpha 模式、tint）快取 material，本身不提供 2D/3D 共用深度。
 
 ## 建議設計（推論）
 
-1. VXL、SHP、要測深度的 VFX 共用一台相機、一個深度目標。
-2. SHP sprite 以 alpha-cutout 四邊形經單一自訂 instanced pipeline 繪製：共用一個 atlas
-   bind group；instance 屬性帶 atlas UV、Z 起點（底邊螢幕列）、zadjust、漸層編號、色盤 / remap。
+1. VXL、SHP、要測深度的 VFX 共用一台相機、一個深度目標。0.20 比較輕的選擇是單一 `Camera2d`：
+   SHP 維持 sprite（`SpriteAlphaMode::Mask`），VXL mesh 改成 `Mesh2d` 加自訂 `Material2d`，
+   在 vertex shader 套 30 度視角。另一條路是所有 sprite 改成單一 `Camera3d` 裡的 `Mesh3d` 四邊形，
+   會帶進 3D 機制（GPU preprocessing、clustering），在 Iris Xe 上有固定成本；兩條都先實測再選。
+2. SHP sprite 以 alpha-cutout 四邊形繪製：用 0.20 sprite 加 `SpriteMaterial` 擴充，或共用一個 atlas
+   material 加每個 instance 的 `MeshTag`；逐 instance 資料帶 atlas UV、Z 起點（底邊螢幕列）、
+   zadjust、漸層編號、色盤 / remap。
 3. fragment 深度照原版公式：起點 + zadjust 依漸層變化，建築取樣 z-shape（`BUILDNGZ`）。
 4. VXL mesh 改寫同樣的 sprite 式深度（底邊列 + `Get_Z_Adjust()` + `ZGRAD_90DEG`），
    不用逐 voxel 的 mesh 深度。
@@ -90,10 +106,8 @@ workaround（28h-3 水下 tint、VFX 圖層覆蓋物）。陰影系統與 30a in
 - `BUILDNGZ` z-shape 的格式，以及 frame offset 怎麼定位它。
 - 在 Intel Iris Xe 上以實際 sprite 數量寫 `frag_depth`（失去 early-Z）的成本，
   對比每個 sprite 固定深度。
-- 2026-12-01 已決定（見 skill `bevy-upgrade`）：先升級到 Bevy 0.20（Phase 30.0；0.19 移除 render graph，
-  在 0.15 寫的渲染程式都要重寫）。上面的 Bevy 0.15 事實要對照 0.20 重新確認：
-  `MeshTag`（0.16）可取代自訂 instance buffer，render pass 改成排程 system（0.19），
-  0.20 的新 sprite 後端與 `SpriteMaterial` 可能讓 sprite 走 3D 深度路徑，選定前先實測。
+- Phase 30.0（Bevy 0.20）已完成，上面的事實來自 0.20.1。待查：Iris Xe 的 Mesa 上 bindless sprite
+  material 是否有開；動畫 sprite 每格一個 material 在實際 sprite 數量下的成本，對比單一 atlas material 加 `MeshTag`。
 - shader 能否不複製就讀主深度緩衝（「一定要複製」的論點已被駁回）。
 
 ## 反模式

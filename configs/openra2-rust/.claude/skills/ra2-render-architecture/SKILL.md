@@ -1,6 +1,6 @@
 ---
 name: ra2-render-architecture
-description: Render Architecture v2 (Phase 30.1) research — stock RA2 single Z buffer (voxels blit like SHPs), Bevy 0.15 depth and batching facts, recommended one-depth design and migration order
+description: Render Architecture v2 (Phase 30.1) research — stock RA2 single Z buffer (voxels blit like SHPs), Bevy 0.20 depth and batching facts, recommended one-depth design and migration order
 ---
 
 # RA2 Render Architecture v2
@@ -70,36 +70,62 @@ be less faithful than making voxels write sprite-style depth.
   zOffset 0, no `ZOffset` field on `RenderVoxelsInfo`; offsets come later
   through `IRenderable.WithZOffset`. Sprite depth paths were not covered.
 
-## Bevy 0.15 Facts (checked against local 0.15.3 source)
+## Bevy 0.20 Facts (checked against local 0.20.1 source, 2026-12-21)
 
-- `Camera2d` already has depth: `AlphaMode2d::Opaque` and `Mask(cutoff)`
-  `Mesh2d` draws go to binned `Opaque2d` / `AlphaMask2d` phases with
-  depth write on and `GreaterEqual` compare; `Blend` draws
-  (`Transparent2d`) are z-sorted, test but do not write depth. Plain
-  `Sprite` entities only use `Transparent2d` and never write depth.
-- Batching needs the same pipeline, draw function, bind group (material)
-  and mesh. In sorted phases only neighbours after sorting merge, so
-  interleaved materials split batches; binned phases batch by key in any
-  order. This is why 1351 per-entity materials cost 24% average / 59%
-  max fps in 28c-2.
-- No per-instance tag in 0.15 (`MeshTag` arrived in 0.16, PR #17648).
-  Per-instance data goes through a custom instance vertex buffer
-  (`VertexStepMode::Instance`, the `custom_shader_instancing` example):
-  many quads in one `draw_indexed`, one sort key for the whole batch.
-- A camera's depth texture is owned by the render world; sampling it
-  needs render-world nodes or a copy (`render_depth_to_texture` example
-  is newer than 0.15). Simplest: put all depth-tested content in one
-  camera.
+- Sprites are meshes now: `SpriteMeshPlugin` gives every `Sprite` a
+  shared unit-quad `Mesh2d` and a `MeshMaterial2d<SpriteMeshMaterial>`
+  (`bevy_sprite_render/src/sprite_mesh/mod.rs`). The old sprite pipeline
+  only draws `Text2d`. Custom sprite shaders use
+  `SpriteMaterial<M: MaterialExtension2d>`.
+- `Sprite.alpha_mode` (`SpriteAlphaMode::Opaque` / `Mask(cutoff)` /
+  `Blend`, default `Blend`) picks the phase: Opaque and Mask go to the
+  binned `Opaque2d` / `AlphaMask2d` phases with depth write on
+  (`Depth32Float`, `GreaterEqual`); `Blend` goes to the sorted
+  `Transparent2d` (sort key = z + `depth_bias`), tested, not written.
+- Sprite materials are cached per distinct `Sprite` value (image, atlas
+  layout and index, colour, flips, size, rect, alpha mode, anchor), so
+  each animation frame or tint is its own material asset. The material
+  is bindless (`#[bindless]`, up to 2048 resources a slab on Linux), and
+  the binned bin key uses the slab's bind group, so different sprite
+  materials still batch when bindless is supported. Check at runtime
+  that bindless is on (device features) before relying on it.
+- Batching needs the same pipeline, draw function, bind group (material
+  or bindless slab) and mesh. In sorted phases only neighbours after
+  sorting merge, so interleaved materials split batches; binned phases
+  batch by key in any order. This is why 1351 per-entity materials cost
+  24% average / 59% max fps in 28c-2 (Bevy 0.15, no bindless).
+- `MeshTag` (a u32 per instance) works for `Mesh2d` as well as `Mesh3d`
+  in 0.20; a fragment shader may write `@builtin(frag_depth)`.
+- Depth is still per camera: each `Camera2d` view gets its own
+  `view_depth_texture`, cleared to 0.0 every view, and `Camera3d` keeps
+  its own. 2D and 3D cameras never share occlusion; `Mesh2d` draws only
+  in `Core2d`, `Mesh3d` only in `Core3d`. One depth model still needs
+  one camera.
+- Render passes are systems in the `Core2d` / `Core3d` schedules (0.19).
+  Each pass ends its own command buffer, so every extra camera costs
+  fixed passes (writeback, resolve, upscale): with seven cameras this
+  cost 19% of the frame rate, worked around by `Msaa::Off` (tech debt
+  "30.0 MSAA", PROJECT_STATUS). Fewer cameras is also a performance fix.
+- `ClusterConfig::None` on a `Camera3d` crashes 0.20 (zero-width
+  clustering dummy texture); turn GPU clustering off globally with
+  `GlobalClusterSettings.gpu_clustering = None` if needed.
 - `bevy_sprite3d` caches materials by (image, alpha mode, tint); it does
   not give a shared 2D/3D depth pass on its own.
 
 ## Recommended Design (inference)
 
 1. One camera and one depth target for VXL, SHP and depth-tested VFX.
-2. SHP sprites as alpha-cutout quads through one custom instanced
-   pipeline: one shared atlas bind group; instance attributes carry atlas
-   UV rect, the Z seed (bottom screen row), zadjust, gradient id,
-   palette / remap index.
+   With 0.20 the lighter choice is one `Camera2d`: SHP sprites stay
+   sprites (`SpriteAlphaMode::Mask`), VXL meshes become `Mesh2d` with a
+   custom `Material2d` that applies the 30-degree view in the vertex
+   shader. The alternative, all sprites as `Mesh3d` quads in one
+   `Camera3d`, brings the 3D machinery (GPU preprocessing, clustering)
+   that costs fixed time on the Iris Xe; measure both before choosing.
+2. SHP sprites as alpha-cutout quads: either 0.20 sprites with a
+   `SpriteMaterial` extension, or one shared atlas material with
+   `MeshTag` per instance; per-instance data carries the atlas UV rect,
+   the Z seed (bottom screen row), zadjust, gradient id, palette / remap
+   index.
 3. Fragment depth from the stock formula: seed + zadjust, stepped by the
    gradient, or a sampled z-shape (`BUILDNGZ`) for buildings.
 4. VXL meshes write the same sprite-style depth (their bottom row +
@@ -120,12 +146,10 @@ a time. The Shadow System and 30a instancing build on this.
 - `BUILDNGZ` z-shape layout and how frame offsets place it.
 - Cost of writing `frag_depth` (lost early-Z) on Intel Iris Xe at real
   sprite counts versus a constant depth per sprite.
-- Decided 2026-12-01 (see skill `bevy-upgrade`): upgrade to Bevy 0.20 first (Phase 30.0; 0.19
-  removes the render graph, so 0.15 render code would be rewritten).
-  Re-check the Bevy 0.15 facts above against 0.20: `MeshTag` (0.16)
-  replaces the custom instance buffer, render passes become schedule
-  systems (0.19), and the 0.20 sprite backend and `SpriteMaterial` may
-  give sprites the 3D depth path; measure it before choosing.
+- Phase 30.0 (Bevy 0.20) is done; the facts above are from 0.20.1. Open:
+  whether bindless sprite materials are on with Mesa on the Iris Xe, and
+  how a per-frame material per animated sprite costs at real sprite
+  counts versus one atlas material with `MeshTag`.
 - Whether a shader can read the main depth buffer without a copy (a
   claim that a copy is always required was refuted).
 
