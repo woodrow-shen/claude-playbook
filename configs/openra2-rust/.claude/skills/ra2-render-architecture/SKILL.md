@@ -64,6 +64,60 @@ terrain and lines all get "bottom screen row + zadjust, stepped by a
 gradient or a z-shape". Making sprites match per-voxel 3D depth would
 be less faithful than making voxels write sprite-style depth.
 
+## Stock Voxel Lighting (VPL, verified 2026-12-21)
+
+Phase 30.1-0. Sources: meastes `techno.cpp` / `voxdrsys.cpp` /
+`voxlib.cpp`, clone_ra2 `voxel.cpp` / `matrix3d.cpp`, and `game.exe`.
+The decomps disagree on the light call, and `game.exe` decides.
+
+- **`voxels.vpl`** (`local.mix`, 8976 bytes):
+  - Layout: a 16-byte header (`RemapStart=16`, `RemapEnd=31`,
+    `LUTCount=32`, unused), then a 256-colour 6-bit palette, then
+    32 sections x 256 palette-index lookups.
+  - Section 8 is the identity (199 of 256 entries map to themselves,
+    1.00x brightness). Against the VPL palette, section 0 is about
+    0.62x, section 16 about 1.24x and section 31 about 1.68x.
+  - Remap entries 16-31 only ever map to other entries in 16-31.
+- **Pipeline per voxel**: section = shade table[normal index]; index =
+  VPL[section][colour index]; RGB = the owner's unit palette with the
+  house remap (`ColorSchemes[House->Scheme]->Converter`, applied at
+  the blit).
+- **Shade table: diffuse plus specular.**
+  - `game.exe` 0x6D24E0 (the techno voxel render) calls 0x7170D0, the
+    specular `Precalculate_Light`, with strength 3.0f. meastes is right
+    here; clone_ra2's diffuse-only call is wrong.
+  - Per normal n of the layer-0 normal table:
+    - `d = n.L`;
+    - `h = n.normalize(L + V)`;
+    - `s = h / (3 - 3h + h)`;
+    - section = `(unsigned char)((max(d,0) + max(s,0)) * 16)`. The cast
+      truncates; the result can reach 32, so clamp to 31.
+  - Normal indices 253-255 are fixed at 16.
+- **Light and viewer.**
+  - Screen-space light `L = RotateY(0.785375) * (-0.70710599,
+    -0.70710599, 0) = (-0.5, -0.707, 0.5)`. The angle is read from
+    `game.exe` 0x79ACF0. View space has x right, y up (the screen flips
+    it) and z toward the viewer.
+  - The light is taken into model space by the rigid inverse of
+    `IsometricViewMatrix * draw matrix`:
+    - `IsometricViewMatrix = I.RotateX(-60deg).RotateZ(-45deg)`;
+    - the draw matrix is `RotateZ((Dir32 - 8) * -2pi/32)` (no scale)
+      from `LocomotionClass::Draw_Matrix`.
+  - V is `inverse(identity) * (0,0,1)` = model +z (`0x839A70` is set to
+    identity at start-up).
+  - Neither L nor V uses the HVA layer matrix, so per-section HVA
+    motion does not move the light.
+- **Lit faces in practice**: with L in model space for a Grizzly,
+  faces turned to the screen's lower left and toward the viewer are
+  brightest (around section 23); tops sit around section 4 plus a
+  specular rim.
+- **Check**: an offline render of `gtnk` with this formula matches the
+  stock Grizzly picture at four facings. The same render with diffuse
+  only is clearly too dark. Script:
+  `scratchpad/py/stock_render.py` (session scratch, not kept).
+- **Colour check**: use the stock remap (`stock_remap_ramp`, `palette.rs`), not an invented ramp. With DarkBlue the render is still about 1.12x darker than the stock picture at every facing; that is map `[Lighting]` (palette and cell brightness), not the VPL formula (tech debt in PROJECT_STATUS).
+- **Names**: `mtnk` is the Apocalypse and `gtnk` the Grizzly.
+
 ## OpenRA (reference only)
 
 - release-20200503 `RenderVoxels` builds `ModelRenderable(..., 0, ...)`:

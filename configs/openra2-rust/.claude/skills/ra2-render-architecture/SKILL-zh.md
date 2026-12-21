@@ -48,6 +48,35 @@ Phase 30.1（ROADMAP「Phase 30.1: Render Architecture v2」）的研究，排�
 依漸層或 z-shape 變化」。讓 sprite 去配合逐 voxel 的 3D 深度，反而比讓 voxel 寫 sprite 式
 深度更不像原版。
 
+## 原版 voxel 打光（VPL，已查證 2026-12-21）
+
+Phase 30.1-0。來源：meastes `techno.cpp` / `voxdrsys.cpp` / `voxlib.cpp`、clone_ra2 `voxel.cpp` / `matrix3d.cpp`、`game.exe`。兩份 decomp 對打光呼叫的說法不一致，以 `game.exe` 為準。
+
+- **`voxels.vpl`**（`local.mix`，8976 bytes）：
+  - 格式：16 byte 標頭（`RemapStart=16`、`RemapEnd=31`、`LUTCount=32`、未用），接著 256 色 6-bit 調色盤，再接著 32 段 x 256 個調色盤 index 查表。
+  - 第 8 段是原色（256 個 index 中有 199 個對應到自己，1.00 倍亮度）。用 VPL 自己的調色盤量，第 0 段約 0.62 倍、第 16 段約 1.24 倍、第 31 段約 1.68 倍。
+  - 陣營色 16-31 只會對應到 16-31 之內的 index。
+- **每個 voxel 的流程**：段號 = 打光表[法線 index]；index = VPL[段號][顏色 index]；RGB = 擁有者的單位調色盤加陣營色（`ColorSchemes[House->Scheme]->Converter`，在 blit 時套用）。
+- **打光表：漫射加 specular。**
+  - `game.exe` 0x6D24E0（techno 的 voxel 繪製）呼叫 0x7170D0，也就是帶 specular 的 `Precalculate_Light`，強度 3.0f。這裡 meastes 是對的，clone_ra2 寫成只有漫射是錯的。
+  - 對第 0 層法線表裡的每個法線 n：
+    - `d = n·L`；
+    - `h = n·normalize(L + V)`；
+    - `s = h / (3 - 3h + h)`；
+    - 段號 = `(unsigned char)((max(d,0) + max(s,0)) * 16)`。轉型會無條件捨去；結果可能到 32，所以要限制在 31 以內。
+  - 法線 index 253-255 固定是 16。
+- **光源與視點。**
+  - 畫面空間的光 `L = RotateY(0.785375) * (-0.70710599, -0.70710599, 0) = (-0.5, -0.707, 0.5)`。角度從 `game.exe` 0x79ACF0 讀出。view 空間的 x 朝右、y 朝上（畫面會翻轉 y）、z 朝向觀看者。
+  - 光用 `IsometricViewMatrix * 繪製矩陣` 的剛體反矩陣轉進模型空間：
+    - `IsometricViewMatrix = I.RotateX(-60°).RotateZ(-45°)`；
+    - 繪製矩陣是 `LocomotionClass::Draw_Matrix` 的 `RotateZ((Dir32 - 8) * -2π/32)`，沒有縮放。
+  - V 是 `inverse(單位矩陣) * (0,0,1)`，也就是模型的 +z（`0x839A70` 在啟動時設成單位矩陣）。
+  - L 和 V 都不經過 HVA 的分段矩陣，所以 HVA 的分段動作不會改變光的方向。
+- **實際上哪些面亮**：以灰熊坦克為例，L 轉進模型空間後，朝畫面左下、朝向觀看者的面最亮（約第 23 段）；車頂約第 4 段，邊緣有 specular 亮點。
+- **驗證**：用這個公式離線渲染 `gtnk`，四個朝向都和原版灰熊的圖一致。同一個渲染器只用漫射時，整體明顯太暗。腳本是 `scratchpad/py/stock_render.py`（暫存，不保留）。
+- **顏色比對**：要用原版陣營色（`palette.rs` 的 `stock_remap_ramp`），不能自己編色階。用 DarkBlue 渲染後，每個朝向仍比原版圖暗約 1.12 倍，這是地圖 `[Lighting]`（調色盤與每格亮度）造成的，不是 VPL 公式的問題（已記入 PROJECT_STATUS 技術債）。
+- **名稱**：`mtnk` 是天啟坦克，`gtnk` 才是灰熊。
+
 ## OpenRA（僅供參考）
 
 - release-20200503 `RenderVoxels` 建 `ModelRenderable(..., 0, ...)`：zOffset 為 0，
