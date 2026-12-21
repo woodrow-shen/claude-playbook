@@ -77,6 +77,14 @@ Phase 30.1-0。來源：meastes `techno.cpp` / `voxdrsys.cpp` / `voxlib.cpp`、c
 - **顏色比對**：要用原版陣營色（`palette.rs` 的 `stock_remap_ramp`），不能自己編色階。用 DarkBlue 渲染後，每個朝向仍比原版圖暗約 1.12 倍，這是地圖 `[Lighting]`（調色盤與每格亮度）造成的，不是 VPL 公式的問題（已記入 PROJECT_STATUS 技術債）。
 - **名稱**：`mtnk` 是天啟坦克，`gtnk` 才是灰熊。
 
+- **我們的實作（30.1-0，2026-12-21）**：
+  - shader 在 view space 算：mesh 法線與模型 +z 經 `world_from_local` 再 `direction_world_to_view`，L 是固定的 view-space 光；剛體變換互相抵消，不需要朝向換算，之後 VXL 改到 `Camera2d` 也照樣成立。
+  - 段號在 vertex 階段算（flat），fragment 讀每個擁有者一張 32 x 256 的合成調色盤（`palette[vpl[s][c]]`，CPU 端 `lit_palette_rgba` 建）；顏色 0 維持透明。
+  - storage buffer 的顏色必須是線性值：以 sRGB 位元組送進去會被再編碼一次，顏色偏淺。
+  - 法線要跟幾何做同一個 y 鏡像（`gpu_types::LIMB_AXIS_SIGN`），否則明暗兩側對調。
+  - 待查：我們的幾何與離線原版推導互為 y 鏡像；原版載具幾乎對稱，要從 decomp 查，不能靠截圖。
+  - smoke `AUTO_VXL_VPL` 用實際像素對照預測顏色判定。
+
 ## OpenRA（僅供參考）
 
 - release-20200503 `RenderVoxels` 建 `ModelRenderable(..., 0, ...)`：zOffset 為 0，

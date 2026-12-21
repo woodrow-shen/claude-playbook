@@ -1,10 +1,10 @@
 # Run All AUTO Smoke Tests
 
-Run all 257 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s, 29h and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
+Run all 260 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s, 29h and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
 
 ## Input Validation
 
-This command takes no user arguments, but it MUST validate the environment before kicking off ~257 cargo runs (~3.9 hours of GPU time):
+This command takes no user arguments, but it MUST validate the environment before kicking off ~260 cargo runs (~3.9 hours of GPU time):
 
 - Refuse to start if `[[ -z "$WAYLAND_DISPLAY" ]]` and SSH session detected -- headless without Wayland will silently render to nowhere.
 - Refuse to start if `git status --porcelain` shows un-stashed changes that could be lost on a panic-driven `pkill`.
@@ -19,9 +19,9 @@ This command takes no user arguments, but it MUST validate the environment befor
 source .env && cargo build --release || exit 1
 ```
 
-### Step 2: Run the 257-Test Matrix
+### Step 2: Run the 260-Test Matrix
 
-Run each of the 257 tests below sequentially. For each test:
+Run each of the 260 tests below sequentially. For each test:
 
 - Run the command exactly as specified (AUTO_FRAME=1800, no override)
 - Capture stdout+stderr to a log file at `/tmp/auto_<name>.log`
@@ -43,7 +43,7 @@ For each test, run (set `RA2_MAP=<map>` if the test's row lists one — otherwis
 source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<map>] AUTO_FRAME=1800 AUTO_SCREENSHOT="/tmp/auto_<NAME>.png" AUTO_<NAME>=1 CAM_CPOS=<X,Y> CAM_ZOOM=<Z> cargo run --release > /tmp/auto_<name>.log 2>&1
 ```
 
-### All 257 tests with camera presets
+### All 260 tests with camera presets
 
 `RA2_MAP` is **required for every test** — every row spells out the exact map name so no test runs on an unintended layout. Two maps in use:
 
@@ -309,6 +309,9 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 | 255 | AUTO_PRISM_MULTI | 58,44 | 0.8 | heartland |
 | 256 | AUTO_GC_PLANT | 50,42 | 1.2 | heartland |
 | 257 | AUTO_BUILDING_DAMAGE | 55,41 | 1.5 | heartland |
+| 258 | AUTO_BUILDING_HEALTH | 55,58 | 0.6 | heartland |
+| 259 | AUTO_BUILD_AIRFIELD | 55,41 | 0.8 | heartland |
+| 260 | AUTO_VXL_VPL | 62,35 | 1.0 | heartland |
 
 ### Known test-specific symptoms (non-blocking)
 
@@ -378,6 +381,9 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_PRISM_MULTI (29f-3, row 255): three Prism Towers each fire at their own Apocalypse and an idle fourth one supports; `[prism] ... charges with 0 supporters` lines for the armed towers, `... supports ...` lines from the idle one, and one `PASS 3/3` / `FAIL` line about game frame 190, well inside 1800. Later `supports` lines from an armed tower whose Apocalypse died are expected (it is no longer attacking).
 - AUTO_GC_PLANT (29f-1, row 256): a Grand Cannon shells an enemy Power Plant; one `shell N took D` line per hit (about 234 each) and one `PASS 2/2` / `FAIL` line about game frame 510, inside 1800.
 - AUTO_BUILDING_DAMAGE (29b-3, row 257): the yard is set to half strength and back (stock art.ini `*Damaged` anims, fire, damaged body frame), the Power Plant to half while it still builds up (it must open burning on its damaged frame), then the cottage CAEUR1 at (96,5) is destroyed and leaves its `LeaveRubble=yes` rubble (frame 3), and a Power Plant placed on the rubble is refused (`Err(Overlay(..))`); one `PASS 6/6` / `FAIL` line about game frame 600, inside 1800 (recommended 1500).
+- AUTO_BUILDING_HEALTH (30.0 fix, row 258): every Building Tuner art and every roster building is spawned for Multi0 through `StructureSpawner::spawn` at frame 30; at frame 31 each must carry `Health` at its stock `Strength=`, `ActorInfo`, an `Owner` and its cells. One `PASS 80/80` / `FAIL` line at frame 31, well inside 1800.
+- AUTO_BUILD_AIRFIELD (30.0 fix, row 259): an MCV deploys, a base is placed, then the Air Force Command (`AMRADR`, `Image=GAAIRC`) is built from the sidebar and placed from the factory; the real cursor hovers it and the smoke checks its stock health, owner, cells, `ggairc_a/b/c` anim layers, `MouseOver` and health pips. One `PASS` / `FAIL` line about game frame 830; render frames run ahead of game frames, so 1800 can end before the verdict (recommended 3000): rerun at 3000 before calling a missing line a regression.
+- AUTO_VXL_VPL (30.1-0, row 260): a Grizzly and a Rhino on hold fire; the smoke predicts each tank's stock VPL colours, captures the screen at render frame 60, moves the tanks to an undrawn render layer and captures again at frame 70; one `PASS 2/2` / `FAIL` line about render frame 72 (per tank: matched / changed pixels, dark and lit counts), well inside 1800.
 - AUTO_ROCKETEER_SWARM: needs ~3000 frames with 4 Patriots (PASS ~38 s). At the mandatory 1800 the run ends around 18/20 kills without a PASS / FAIL line; that is not a regression.
 - Visual-only smokes (no PASS / FAIL line): AUTO_DEATH_VARIANTS, AUTO_FLAMEGUY, AUTO_WRECKAGE, AUTO_VETERANCY, AUTO_ELITE, AUTO_ELITE_GI, AUTO_VFX, AUTO_VFX_CROSS, AUTO_AA_PATRIOT, AUTO_KIROV_VS_KIROV (interactive). Judge them by `Screenshot saved` and a clean log.
 - AUTO_V3_4WAY / AUTO_V3_DIAG / AUTO_V3_MINRANGE / AUTO_V3_MAXRANGE: recommended `AUTO_FRAME` is shorter than 1800 (130 / 300 / 900 / 300 respectively) — running at 1800 is safe but produces ~50 s of post-impact idle. Smokes spawn launchers at frame 5, fire/impact early, and stay idle until the screenshot frame. Pass criteria: at least one `[combat impact] target=...` line per launcher and zero `[missile lifetime cap]` warnings.
@@ -389,7 +395,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 
 After all tests complete, report:
 
-- Total: Passed N / 257, Failed N / 257
+- Total: Passed N / 260, Failed N / 260
 - Per-test symptom summary (only non-baseline warnings)
 - Any new or unexpected symptoms not in the known list above
 

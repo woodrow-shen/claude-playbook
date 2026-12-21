@@ -117,6 +117,24 @@ The decomps disagree on the light call, and `game.exe` decides.
   `scratchpad/py/stock_render.py` (session scratch, not kept).
 - **Colour check**: use the stock remap (`stock_remap_ramp`, `palette.rs`), not an invented ramp. With DarkBlue the render is still about 1.12x darker than the stock picture at every facing; that is map `[Lighting]` (palette and cell brightness), not the VPL formula (tech debt in PROJECT_STATUS).
 - **Names**: `mtnk` is the Apocalypse and `gtnk` the Grizzly.
+- **Our implementation (30.1-0, 2026-12-21)**:
+  - The shader evaluates the formula in view space: the mesh normal and
+    the model +z go through `world_from_local`, then
+    `direction_world_to_view`; L is the fixed view-space light. Rigid
+    transforms cancel, so no facing mapping is needed, and it carries
+    over when VXL moves under a `Camera2d`.
+  - The section is computed per vertex (flat) and the fragment reads a
+    32 x 256 lit palette per owner (`palette[vpl[s][c]]`, built on the
+    CPU by `lit_palette_rgba`); colour 0 stays transparent.
+  - Storage-buffer colours must be linear: a palette sent as sRGB bytes
+    is encoded a second time and draws pale.
+  - Normals take the same y mirror as the geometry
+    (`gpu_types::LIMB_AXIS_SIGN`); without it the lit and dark sides swap.
+  - Open: our geometry and the offline stock derivation are y-mirrors of
+    each other; stock vehicles are near symmetric, so check it in the
+    decomp, not on screenshots.
+  - Smoke `AUTO_VXL_VPL` judges real pixels against the predicted
+    colours.
 
 ## OpenRA (reference only)
 
