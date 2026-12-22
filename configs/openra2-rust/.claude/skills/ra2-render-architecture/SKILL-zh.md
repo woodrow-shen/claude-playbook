@@ -81,8 +81,7 @@ Phase 30.1-0。來源：meastes `techno.cpp` / `voxdrsys.cpp` / `voxlib.cpp`、c
   - shader 在 view space 算：mesh 法線與模型 +z 經 `world_from_local` 再 `direction_world_to_view`，L 是固定的 view-space 光；剛體變換互相抵消，不需要朝向換算，之後 VXL 改到 `Camera2d` 也照樣成立。
   - 段號在 vertex 階段算（flat），fragment 讀每個擁有者一張 32 x 256 的合成調色盤（`palette[vpl[s][c]]`，CPU 端 `lit_palette_rgba` 建）；顏色 0 維持透明。
   - storage buffer 的顏色必須是線性值：以 sRGB 位元組送進去會被再編碼一次，顏色偏淺。
-  - 法線要跟幾何做同一個 y 鏡像（`gpu_types::LIMB_AXIS_SIGN`），否則明暗兩側對調。
-  - 待查：我們的幾何與離線原版推導互為 y 鏡像；原版載具幾乎對稱，要從 decomp 查，不能靠截圖。
+  - mesh 保持 VXL 原本座標軸（30.1-0b）：原版 `Prep_For_Object` 只把螢幕 Y 取負號，舊的 `LIMB_AXIS_SIGN` (1,-1,1) 讓每個模型左右鏡像；鏡像也讓面的頂點順序反過來，背面剔除把朝外的面丟掉，畫出遠端牆面的內側（偏暗）。法線直接用原始表；單元測試固定原版那一側與朝外的頂點順序。
   - smoke `AUTO_VXL_VPL` 用實際像素對照預測顏色判定。
 
 ## OpenRA（僅供參考）

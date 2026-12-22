@@ -128,11 +128,12 @@ The decomps disagree on the light call, and `game.exe` decides.
     CPU by `lit_palette_rgba`); colour 0 stays transparent.
   - Storage-buffer colours must be linear: a palette sent as sRGB bytes
     is encoded a second time and draws pale.
-  - Normals take the same y mirror as the geometry
-    (`gpu_types::LIMB_AXIS_SIGN`); without it the lit and dark sides swap.
-  - Open: our geometry and the offline stock derivation are y-mirrors of
-    each other; stock vehicles are near symmetric, so check it in the
-    decomp, not on screenshots.
+  - The mesh keeps the VXL axes (30.1-0b): stock `Prep_For_Object` only
+    negates screen Y, so the old `LIMB_AXIS_SIGN` (1,-1,1) mirrored every
+    model. The mirror also flipped the face winding, so back-face culling
+    dropped the outward faces and the far walls drew from inside (too
+    dark). Normals use the raw table; unit tests pin the stock side and
+    the outward winding.
   - Smoke `AUTO_VXL_VPL` judges real pixels against the predicted
     colours.
 
