@@ -1,10 +1,10 @@
 # Run All AUTO Smoke Tests
 
-Run all 260 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s, 29h and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
+Run all 262 AUTO smoke tests sequentially with full validation. Covers Phases 23-29a, 29e, 29g, 29s, 29h and 28o: unit control / combat / VFX / pathfinding / death variants and veterancy / Phase 28k V3 ballistic-missile pipeline (Half A + Half B) / Phase 28l naval combat / Phase 28m aircraft (Kirov, Harrier, Black Eagle, Nighthawk, airfields, carrier Hornets, Rocketeer) and ground anti-air.
 
 ## Input Validation
 
-This command takes no user arguments, but it MUST validate the environment before kicking off ~260 cargo runs (~3.9 hours of GPU time):
+This command takes no user arguments, but it MUST validate the environment before kicking off ~262 cargo runs (~3.9 hours of GPU time):
 
 - Refuse to start if `[[ -z "$WAYLAND_DISPLAY" ]]` and SSH session detected -- headless without Wayland will silently render to nowhere.
 - Refuse to start if `git status --porcelain` shows un-stashed changes that could be lost on a panic-driven `pkill`.
@@ -19,9 +19,9 @@ This command takes no user arguments, but it MUST validate the environment befor
 source .env && cargo build --release || exit 1
 ```
 
-### Step 2: Run the 260-Test Matrix
+### Step 2: Run the 262-Test Matrix
 
-Run each of the 260 tests below sequentially. For each test:
+Run each of the 262 tests below sequentially. For each test:
 
 - Run the command exactly as specified (AUTO_FRAME=1800, no override)
 - Capture stdout+stderr to a log file at `/tmp/auto_<name>.log`
@@ -43,7 +43,7 @@ For each test, run (set `RA2_MAP=<map>` if the test's row lists one — otherwis
 source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<map>] AUTO_FRAME=1800 AUTO_SCREENSHOT="/tmp/auto_<NAME>.png" AUTO_<NAME>=1 CAM_CPOS=<X,Y> CAM_ZOOM=<Z> cargo run --release > /tmp/auto_<name>.log 2>&1
 ```
 
-### All 260 tests with camera presets
+### All 262 tests with camera presets
 
 `RA2_MAP` is **required for every test** — every row spells out the exact map name so no test runs on an unintended layout. Two maps in use:
 
@@ -312,6 +312,8 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 | 258 | AUTO_BUILDING_HEALTH | 55,58 | 0.6 | heartland |
 | 259 | AUTO_BUILD_AIRFIELD | 55,41 | 0.8 | heartland |
 | 260 | AUTO_VXL_VPL | 62,35 | 1.0 | heartland |
+| 261 | AUTO_VXL_OCCLUSION | 96,4 | 2.0 | heartland |
+| 262 | AUTO_CLICK_ON_PAD | 59,47 | 2.0 | heartland |
 
 ### Known test-specific symptoms (non-blocking)
 
@@ -328,7 +330,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_SIDEBAR_FRAME (29s-2): logs one `[sidebar-frame] side 0, 720 lines, 9 cameo rows` line and one `PASS 5/5` / `FAIL` line at frame 10; the screenshot shows the Allied sidebar frame at the right with the Soviet frame beside it. FAIL without `RA2_ASSETS_DIR`.
 - AUTO_SIDEBAR_CLICK (29s-3): clicks the GI cameo through the real cursor and logs three `[build-bar] left click on E1` lines, one `right click on E1: Some(Suspend)` line and one `PASS` / `FAIL` line at render frame 120, well before 1800; the screenshot shows the GI cell with On Hold, the count 3 and the build clock. AUTO_SIDEBAR (29s-3 on) judges the GI cell one frame after the lines resume (count 3, clock on) instead of at frame 220.
 - AUTO_BUILD_HARRIER (29s-3 fix): logs `the line took 4 of 5 Harriers`, one `[production] ORCA ... refused, not buildable` line (no dock left), `parked on GAAIRC pad N` lines, one `first Harrier ... sent to` line and one `PASS` / `FAIL` line about game frame 1070 (the Harrier flies to a ground point and lands back on its pad). At 1800 render frames it may end before the verdict; rerun with `AUTO_FRAME=3000` before calling a missing line a regression.
-- AUTO_FORCE_FIRE_OWN (29s-3 fix; step 4 added in 29f): four `step N: Ctrl-click` lines (step 4 on the ground beside the yard, logging `building under the mouse None` and an `AttackGround` order), `AttackGround` / `AttackOrder ... force_fire=true` order lines, `[combat impact] target=<plant>` lines (the Grizzly's one 105mm shell, then two Mavericks) and one `PASS` / `FAIL` line about game frame 320, well before 1800. No Harrier may take a `[combat impact]` of its own missile.
+- AUTO_FORCE_FIRE_OWN (29s-3 fix; step 4 added in 29f): four `step N: Ctrl-click` lines (step 4 on the ground beside the yard, logging `building under the mouse None` and an `AttackGround` order), `AttackGround` / `AttackOrder ... force_fire=true` order lines, `[combat impact] target=<plant>` lines (the Grizzly's one 105mm shell, then two Mavericks) and one `PASS` / `FAIL` line about game frame 460 (steps 2-4 wait for Harrier 1 to land), well before 1800. No Harrier may take a `[combat impact]` of its own missile.
 - AUTO_AMMO_PIPS (29s-3 fix): logs `armed with 1 pip`, `fired: ammo 0, no pip` and `reloaded: ammo 1, one pip`, then one `PASS` / `FAIL` line about game frame 560 (FAIL 900 game frames after the order), well inside 1800 render frames.
 - AUTO_SIDEBAR_BUTTONS (29s-4): clicks the sidebar buttons and the map through the real cursor; logs `[build-bar] Sell button` / `Repair button` / `tab 2`, `[sell-repair] click on GAPOWR` / `GAPILE`, `[sell] GAPOWR of Multi0 sold for 400`, one `[repair] GAPILE ... paid 1` line per repair step, `fully repaired` and `mode ended` lines, then one `PASS` / `FAIL` line about game frame 1210 (FAIL 900 game frames after the Power Plant is ordered). At 1800 render frames it may end before the verdict (recommended 2400): rerun it at 2400 before calling a missing line a regression.
 - AUTO_POWER_CREDITS (29s-5): logs `settled at game frame N: pips (g, y, r)`, `[sell] GAPOWR of Multi0 sold for 400`, `the stock roll [...]` and `first credits step shows 10050`, then one `PASS` / `FAIL` line about game frame 285 (FAIL 900 game frames after the base stood), well inside 1800 render frames.
@@ -384,6 +386,8 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 - AUTO_BUILDING_HEALTH (30.0 fix, row 258): every Building Tuner art and every roster building is spawned for Multi0 through `StructureSpawner::spawn` at frame 30; at frame 31 each must carry `Health` at its stock `Strength=`, `ActorInfo`, an `Owner` and its cells. One `PASS 80/80` / `FAIL` line at frame 31, well inside 1800.
 - AUTO_BUILD_AIRFIELD (30.0 fix, row 259): an MCV deploys, a base is placed, then the Air Force Command (`AMRADR`, `Image=GAAIRC`) is built from the sidebar and placed from the factory; the real cursor hovers it and the smoke checks its stock health, owner, cells, `ggairc_a/b/c` anim layers, `MouseOver` and health pips. One `PASS` / `FAIL` line about game frame 830; render frames run ahead of game frames, so 1800 can end before the verdict (recommended 3000): rerun at 3000 before calling a missing line a regression.
 - AUTO_VXL_VPL (30.1-0, row 260): a Grizzly and a Rhino on hold fire; the smoke predicts each tank's stock VPL colours, captures the screen at render frame 60, moves the tanks to an undrawn render layer and captures again at frame 70; one `PASS 2/2` / `FAIL` line about render frame 72 (per tank: matched / changed pixels, dark and lit counts), well inside 1800.
+- AUTO_VXL_OCCLUSION (30.1-2, row 261): voxels and sprites share one depth in the actor camera; a Grizzly behind the cottage at (96,5) must be partly hidden by it, and a GI one row in front must draw over the Grizzly; one `PASS 2/2` / `FAIL` line about render frame 120 (recommended `AUTO_FRAME=130`), well inside 1800.
+- AUTO_CLICK_ON_PAD (30.1 fix, row 262): a Harrier parked on its pad and a Grizzly on a Service Depot are picked over the building under them (stock `Get_Selectable_Object`); the real cursor rests on each and clicks, then on the airfield beside the Harrier and the depot below the Grizzly (the stock pick ellipse must not reach them); one `PASS 10/10` / `FAIL` line at render frame 170, well inside 1800. AUTO_FORCE_FIRE_OWN now starts its steps 2-4 once Harrier 1 is home (PASS about game frame 460).
 - AUTO_ROCKETEER_SWARM: needs ~3000 frames with 4 Patriots (PASS ~38 s). At the mandatory 1800 the run ends around 18/20 kills without a PASS / FAIL line; that is not a regression.
 - Visual-only smokes (no PASS / FAIL line): AUTO_DEATH_VARIANTS, AUTO_FLAMEGUY, AUTO_WRECKAGE, AUTO_VETERANCY, AUTO_ELITE, AUTO_ELITE_GI, AUTO_VFX, AUTO_VFX_CROSS, AUTO_AA_PATRIOT, AUTO_KIROV_VS_KIROV (interactive). Judge them by `Screenshot saved` and a clean log.
 - AUTO_V3_4WAY / AUTO_V3_DIAG / AUTO_V3_MINRANGE / AUTO_V3_MAXRANGE: recommended `AUTO_FRAME` is shorter than 1800 (130 / 300 / 900 / 300 respectively) — running at 1800 is safe but produces ~50 s of post-impact idle. Smokes spawn launchers at frame 5, fire/impact early, and stay idle until the screenshot frame. Pass criteria: at least one `[combat impact] target=...` line per launcher and zero `[missile lifetime cap]` warnings.
@@ -395,7 +399,7 @@ source .env && WAYLAND_DISPLAY=wayland-0 DEBUG_HUD=1 DEBUG_COMBAT=1 [RA2_MAP=<ma
 
 After all tests complete, report:
 
-- Total: Passed N / 260, Failed N / 260
+- Total: Passed N / 262, Failed N / 262
 - Per-test symptom summary (only non-baseline warnings)
 - Any new or unexpected symptoms not in the known list above
 

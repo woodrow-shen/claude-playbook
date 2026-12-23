@@ -135,6 +135,40 @@ Phase 30.1-0。來源：meastes `techno.cpp` / `voxdrsys.cpp` / `voxlib.cpp`、c
 (c) 漸層與 z-shape；(d) VXL 寫原版深度；(e) 有深度判定的效果；(f) 每次一支 smoke 移除舊
 workaround（28h-3 水下 tint、VFX 圖層覆蓋物）。陰影系統與 30a instancing 建在這之上。
 
+## Spike 30.1-1：VXL 進 actor camera（2026-12-22）
+
+丟棄式程式碼（未 commit），四個門檻全過。
+
+- **深度編碼，候選 (a)**：VXL part 改成 `Mesh2d`，材質是 `VxlMaterial` 的 `Material2d` 移植，放在 `ACTOR_LAYER`；transform 保留舊 VXL camera 的世界座標。
+  - vertex shader 用舊 VXL camera 的視角旋轉（取自同一個 `looking_at`）轉換世界座標：view xy 就是 2D 世界 xy，view z 是朝向觀者的深度。
+  - 2D 世界 z = `tag + k * view z`，再乘 `view.clip_from_world`，voxel 就落在 sprite 的深度映射裡。
+  - `MeshTag` 以 f32 bits 帶 `z_from(錨點) - k * viewdepth(錨點)`。錨點是 `GpuVxlRoot` 祖先：`vxl_ground_wpos(translation, TerrainHeightOffset)`，level = offset * cos30 / 15。
+  - `k = 0.001`：一輛坦克約占 +-0.03 z（不到半個像素列）；2D 深度範圍 2000（`default_2d` near -1000、far 1000），`Depth32Float` 一步約 1.2e-4，一個 voxel 仍有好幾步。沒看到 z-fighting。
+  - 法線和模型 +z 先過同一個視角旋轉再算 `stock_section`；光照不變（空地坦克 spike 開／關像素完全相同）。
+  - `Mesh2d` pipeline 是 `cull_mode: None`；材質要設 `Face::Back`（voxel 面是 CCW 朝外）。
+  - 不透明 voxel 用 `AlphaMode2d::Mask(0.01)`（binned、寫深度）。
+- **結果**：
+  - 地圖建築、樹、石頭會擋住後面的坦克；坦克在前會擋住後面的步兵 sprite。
+  - Iris Xe + Mesa 上 sprite material 是 bindless。
+  - AUTO_PATROL fps 交錯量：cum_avg 49.6 / 49.1（HEAD）對 53.2 / 53.7（spike）；一部分來自少一台 camera，場景 voxel 也少。
+- **已知限制**：
+  - 地形仍在自己的 camera，崖面不會擋住後方的單位。原版 TMP tile 帶每像素 Z 資料；這是 30.1-3。
+  - 每個 sprite 只有一個平的 z（底部那列），前一排的樹會整個蓋住坦克；原版 gradient 和 z-shape 是 30.1-5。
+  - 建築陰影 sprite 用建築的 z，會壓暗後面的坦克；陰影應放 `GroundDecal`。
+  - 遊戲中蓋的建築 z 固定 900（`spawn_tuner_building_at_world`），會蓋過所有 voxel。
+- **範圍決定（使用者，2026-12-22）**：30.1-2 只換 camera（編碼 (a)，座標不動）；統一座標路徑（`pixel_to_vxl_3d`、`wpos_to_vxl_3d`，約 200 處）之後另開一步。
+
+## 30.1-2：VXL 進 actor camera 落地（2026-12-23）
+
+採用 spike 的編碼 (a)，程式在 `voxels::depth_tag` 與 `assets/shaders/vxl_material.wesl`；camera 7 → 6。
+
+- 錨點：`GpuVxlRoot` 地面單位用自己的列（`ZLayer::Actor`）；建築 VXL 砲塔用建築的列（`ActorOverlay`，畫在自己建築之上）；`Fly` 單位、`AirborneVxl`（炸彈、碎片）、`LiveProjectile` 加 `AIR_BAND`（400），在所有地面列之上。原版飛機（`SHAPE_NORMAL`，clone_ra2 aircraft.cpp:558）與 VXL 子彈（`SHAPE_ALPHA`，bullet.cpp:896）不讀 Z，在地面層之後畫。
+- 遊戲中蓋的建築用地基的列（`z_from`），不再固定 z 900。
+- voxel 加 `NoFrustumCulling`：3D 世界的 `Aabb` 對 2D 視錐不對；統一座標路徑時再算 2D `Aabb`。
+- smoke `AUTO_VXL_OCCLUSION`：小屋 (96,5) 後的坦克被擋（71% 像素改變），前一排的 GI 畫在車身上；改之前兩項都 FAIL。
+- fps（AUTO_PATROL 交錯量）：cum_avg 50.7 / 50.3 → 53.5 / 54.0，max 94.5 / 89.3 → 132.5 / 115.7。
+- 仍待處理：SHP 影子跟物體同一個 z，會壓暗後面的 voxel（改放 `GroundDecal`）；懸崖不擋 voxel（地形，30.1-3）；每個 sprite 只有一個平的 z（30.1-5）。
+
 ## 待解問題
 
 - `ZGradients[]` 的數值（step 分子 / 分母、line increment）是 `gamemd` 的資料，decomp 沒有，
@@ -142,8 +176,8 @@ workaround（28h-3 水下 tint、VFX 圖層覆蓋物）。陰影系統與 30a in
 - `BUILDNGZ` z-shape 的格式，以及 frame offset 怎麼定位它。
 - 在 Intel Iris Xe 上以實際 sprite 數量寫 `frag_depth`（失去 early-Z）的成本，
   對比每個 sprite 固定深度。
-- Phase 30.0（Bevy 0.20）已完成，上面的事實來自 0.20.1。待查：Iris Xe 的 Mesa 上 bindless sprite
-  material 是否有開；動畫 sprite 每格一個 material 在實際 sprite 數量下的成本，對比單一 atlas material 加 `MeshTag`。
+- Phase 30.0（Bevy 0.20）已完成，上面的事實來自 0.20.1。Iris Xe 的 Mesa 上 bindless sprite material
+  有開（spike 30.1-1）。待查：動畫 sprite 每格一個 material 在實際 sprite 數量下的成本，對比單一 atlas material 加 `MeshTag`。
 - shader 能否不複製就讀主深度緩衝（「一定要複製」的論點已被駁回）。
 
 ## 反模式

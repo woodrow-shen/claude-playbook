@@ -212,6 +212,79 @@ sprite; (b) instance buffer and atlas; (c) gradients and z-shapes;
 old workarounds (28h-3 submerged tint, VFX-layer overlays) one smoke at
 a time. The Shadow System and 30a instancing build on this.
 
+## Spike 30.1-1: VXL in the Actor Camera (2026-12-22)
+
+Throwaway code (not committed); it passed all four gate criteria.
+
+- **Depth encoding, candidate (a)**: VXL parts become `Mesh2d` with a
+  `Material2d` port of `VxlMaterial` on `ACTOR_LAYER`; transforms stay
+  in the old VXL-camera world.
+  - The vertex shader rotates the world position by the old VXL
+    camera's view rotation (taken from the same `looking_at`): view xy
+    is the 2D world xy, view z the depth toward the viewer.
+  - 2D world z = `tag + k * view z`, then `view.clip_from_world`, so
+    voxels land in the sprites' depth mapping.
+  - `MeshTag` carries `z_from(anchor) - k * viewdepth(anchor)` as f32
+    bits. The anchor is the `GpuVxlRoot` ancestor:
+    `vxl_ground_wpos(translation, TerrainHeightOffset)` and level =
+    offset * cos30 / 15.
+  - `k = 0.001`: a tank spans about +-0.03 z (under half a pixel row);
+    the 2D depth range is 2000 units (`default_2d` near -1000, far
+    1000), so one `Depth32Float` step is about 1.2e-4 and a voxel still
+    covers several steps. No z-fighting was seen.
+  - Normals and the model +z go through the same view rotation before
+    `stock_section`; the lighting is unchanged (open-ground tanks were
+    pixel-identical with the spike on and off).
+  - The `Mesh2d` pipeline has `cull_mode: None`; the material sets
+    `Face::Back` (the voxel faces are wound CCW outward).
+  - Opaque voxels use `AlphaMode2d::Mask(0.01)` (binned, depth write).
+- **Results**:
+  - Map buildings, trees and rocks hide a tank behind them, and a tank
+    in front hides an infantry sprite behind it.
+  - Bindless sprite materials are on with Mesa on the Iris Xe.
+  - AUTO_PATROL fps, interleaved: cum_avg 49.6 / 49.1 (HEAD) against
+    53.2 / 53.7 (spike); part of the gain is the dropped camera, and the
+    scene has few voxels.
+- **Known limits**:
+  - Terrain stays on its own camera, so a cliff face does not hide a
+    unit behind it. Stock TMP tiles carry per-pixel Z data; this is
+    30.1-3.
+  - Every sprite has one flat z (its bottom row), so a tree one row in
+    front hides a whole tank; stock gradients and z-shapes are 30.1-5.
+  - A building's shadow sprite sits at the building's z and darkens a
+    tank behind it; shadows belong on `GroundDecal`.
+  - Structures built in play use z 900 (`spawn_tuner_building_at_world`)
+    and would hide every voxel.
+- **Scope decision (user, 2026-12-22)**: 30.1-2 moves the cameras only
+  (encoding (a), coordinates unchanged); unifying the coordinate path
+  (`pixel_to_vxl_3d`, `wpos_to_vxl_3d`, about 200 sites) is a separate
+  later step.
+
+## 30.1-2: VXL in the Actor Camera, Landed (2026-12-23)
+
+Encoding (a) from the spike, in `voxels::depth_tag` and
+`assets/shaders/vxl_material.wesl`; cameras 7 to 6.
+
+- Anchors: a `GpuVxlRoot` ground unit uses its row on `ZLayer::Actor`;
+  a building VXL turret uses its building's row on `ActorOverlay`
+  (over its own building); a `Fly` root, `AirborneVxl` (bombs, debris)
+  or `LiveProjectile` adds `AIR_BAND` (400) above every ground row.
+  Stock blits aircraft (`SHAPE_NORMAL`, clone_ra2 aircraft.cpp:558)
+  and VXL bullets (`SHAPE_ALPHA`, bullet.cpp:896) without reading Z,
+  after the ground layer.
+- Built structures sort at their footprint row (`z_from`), no longer at
+  z 900.
+- Voxels carry `NoFrustumCulling`: the 3D-world `Aabb` is wrong for the
+  2D frustum. Compute a 2D `Aabb` when the coordinate path is unified.
+- Smoke `AUTO_VXL_OCCLUSION`: a tank behind the cottage at (96,5) is
+  hidden (71% of its pixels change) and a GI one row in front draws
+  over a hull; HEAD before it fails both checks.
+- fps (AUTO_PATROL, interleaved): cum_avg 50.7 / 50.3 to 53.5 / 54.0,
+  max 94.5 / 89.3 to 132.5 / 115.7.
+- Still open: SHP shadows at the object's z darken voxels behind
+  (move them to `GroundDecal`); cliffs do not hide voxels (terrain,
+  30.1-3); one flat z per sprite (30.1-5).
+
 ## Open Questions
 
 - `ZGradients[]` values (step numerator / denominator, line increment)
@@ -219,10 +292,10 @@ a time. The Shadow System and 30a instancing build on this.
 - `BUILDNGZ` z-shape layout and how frame offsets place it.
 - Cost of writing `frag_depth` (lost early-Z) on Intel Iris Xe at real
   sprite counts versus a constant depth per sprite.
-- Phase 30.0 (Bevy 0.20) is done; the facts above are from 0.20.1. Open:
-  whether bindless sprite materials are on with Mesa on the Iris Xe, and
-  how a per-frame material per animated sprite costs at real sprite
-  counts versus one atlas material with `MeshTag`.
+- Phase 30.0 (Bevy 0.20) is done; the facts above are from 0.20.1.
+  Bindless sprite materials are on with Mesa on the Iris Xe (spike
+  30.1-1). Open: how a per-frame material per animated sprite costs at
+  real sprite counts versus one atlas material with `MeshTag`.
 - Whether a shader can read the main depth buffer without a copy (a
   claim that a copy is always required was refuted).
 
