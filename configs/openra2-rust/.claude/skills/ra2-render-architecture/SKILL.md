@@ -285,6 +285,61 @@ Encoding (a) from the spike, in `voxels::depth_tag` and
   (move them to `GroundDecal`); cliffs do not hide voxels (terrain,
   30.1-3); one flat z per sprite (30.1-5).
 
+## 30.1-3: Terrain and Sprites in the Stock Z Buffer (2026-12-24)
+
+- Terrain is in the primary camera now (cameras 5 to 4). Tiles are
+  `Mesh2d` + `TerrainDepthMaterial` (`render::terrain_depth`). The RGBA
+  alpha holds a depth code, `29 - zbyte + 129`, clamped to 1..254. 0
+  means transparent and 255 means no Z (drawn at the far plane). The
+  shader writes `world.z + (code - 129) / 15`. The tile z is
+  `stock_z::tile_entity_z`. A TMP opaque Z byte is at most 150 on both
+  maps, and 205 marks transparent pixels.
+- Every actor-layer `Sprite` gets `SpriteMaterial<StockZSprite>` and a
+  `MeshTag` (`render::sprite_stock_z`). The tag packs:
+  - bits 0-1: the gradient (1 GROUND, 2 90DEG);
+  - bits 2-13: `zd + 2048`;
+  - bits 14-21: the image's transparent bottom rows (SHP frames are
+    full-canvas images).
+
+  The fragment shader writes the stock tie row:
+  - GROUND: `r = row - 1 - zd`;
+  - 90DEG: `r = ceil3(yb - zd) + floor((yb - row) / 3) - 1`.
+
+  Then z = `(r - 0.5 + 31) / 15 - 0.005`, where `row = -world y`.
+  Sprites stay in `Transparent2d`: they read depth but do not write it.
+- zd per kind, before the lift (from the decomps):
+
+  | Kind | zd |
+  |---|---|
+  | infantry | -12 |
+  | tree | -12 |
+  | shadow | -4 (GROUND) |
+  | ore, bridge | -2 (GROUND) |
+  | smudge | -1 (GROUND) |
+  | bib | -3 (GROUND) |
+  | other | -2 (90DEG) |
+
+  The lift comes from the sprite itself, its body (shadow, anim layer,
+  door), or its cell's ground.
+- The 90DEG formula matches stock only when the scroll is a multiple
+  of 3: stock rounds `scroll - yb + zd`.
+- Trap (fixed): code that told VXL parts from sprites by `Without<MeshTag>`
+  broke once sprites carry a `MeshTag`. Building turrets lost their
+  body and drew at depth 0, hidden by the terrain. Filter by
+  `With<Sprite>` or by the VXL material instead.
+- Still open:
+  - Voxels keep the old anchor depth (`z_from` scale), which does not
+    match the stock scale. Stock blits a voxel with `Get_Z_Adjust()`
+    and the 90DEG gradient from the image's bottom row (techno.cpp:7508
+    / 7590). That is linear in the row, so the vertex shader only needs
+    `z = C + v.y / 45`, with `C = (ceil3(yb - zd) + yb / 3 + 29.5) / 15 - 0.005`.
+    A building turret's zd is `TurretAnimZAdjust` minus the lift
+    (building.cpp:1264; CAOUTP -140).
+  - No `BUILDNGZ` z-shape writes yet.
+  - `RadGlow` and the sonic pass are not on the shared depth yet.
+- Smoke: `AUTO_CLIFF_OCCLUSION`. FAIL 2/3 on the terrain camera, PASS
+  3/3 on 30.1-3.
+
 ## Open Questions
 
 - `ZGradients[]` values (step numerator / denominator, line increment)

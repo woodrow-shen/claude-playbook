@@ -169,6 +169,22 @@ workaround（28h-3 水下 tint、VFX 圖層覆蓋物）。陰影系統與 30a in
 - fps（AUTO_PATROL 交錯量）：cum_avg 50.7 / 50.3 → 53.5 / 54.0，max 94.5 / 89.3 → 132.5 / 115.7。
 - 仍待處理：SHP 影子跟物體同一個 z，會壓暗後面的 voxel（改放 `GroundDecal`）；懸崖不擋 voxel（地形，30.1-3）；每個 sprite 只有一個平的 z（30.1-5）。
 
+## 30.1-3：地形與 sprite 進原版 Z buffer（2026-12-24）
+
+- 地形進主 camera（camera 5 → 4）。tile 是 `Mesh2d` + `TerrainDepthMaterial`。
+  - alpha 存深度碼 `29 - zbyte + 129`（clamp 到 1..254）；0 代表透明，255 代表沒有 Z（畫在最遠處）。
+  - shader 寫 `world.z + (code - 129) / 15`。
+- 每個 actor layer sprite 用 `SpriteMaterial<StockZSprite>` + `MeshTag`（斜率、`zd + 2048`、底部透明列數）。
+  - shader 照原版 tie row 寫深度；sprite 只讀不寫深度。
+  - zd 依種類：步兵與樹 -12、影子 -4、礦與橋 -2、彈坑 -1、bib -3、其他 -2，再減高度。
+- 陷阱（已修）：用 `Without<MeshTag>` 分辨 VXL 和 sprite，在 sprite 也帶 `MeshTag` 後就失效，建築 turret 找不到本體、深度變 0、被地形蓋住。
+  - 改用 `With<Sprite>` 或 VXL material 過濾。
+- 未完成：
+  - voxel 仍是舊刻度。原版從圖像底列起算 90DEG 斜率（techno.cpp:7508 / 7590），vertex shader 只要 `z = C + v.y / 45`。
+  - 建築 turret 的 zd 是 `TurretAnimZAdjust` 減高度（building.cpp:1264；CAOUTP -140）。
+  - `BUILDNGZ` z-shape、`RadGlow`、sonic 都還沒接上。
+- smoke：`AUTO_CLIFF_OCCLUSION`，地形還在自己的 camera 時 FAIL 2/3，30.1-3 PASS 3/3。
+
 ## 待解問題
 
 - `ZGradients[]` 的數值（step 分子 / 分母、line increment）是 `gamemd` 的資料，decomp 沒有，
