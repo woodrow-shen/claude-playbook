@@ -1,1 +1,3 @@
 .claude/settings.local.json
+# Claude Code scheduler lock: per-session, machine-local state
+scheduled_tasks.lock
